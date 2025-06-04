@@ -35,7 +35,7 @@ backgrounds.
   ![image](https://github.com/user-attachments/assets/ff334d8b-2279-47b2-a347-4122c35a19fe)
   
   ```
-    pip install -r requirements.txt
+    pip install -r requirement.txt
   ```
 
 ## command to run the project 
