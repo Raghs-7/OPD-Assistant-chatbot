@@ -47,14 +47,12 @@ backgrounds.
     git clone https://github.com/Raghs-7/IIS.git
   ![image](https://github.com/user-attachments/assets/29ee5e01-84c0-45ba-939a-fc5afab523c1)
 
-  # Step 2: Navigate into the project directory
 
-    cd IIS
+  # Step 2: setup Your MongodB for the below URL
 
-  # Step 3: setup Mongodb
-  copy this mongodb url   
+    https://www.mongodb.com/
         
-        mongodb+srv://raghav24450:iiitd@cluster0.h3b86.mongodb.net/
+       
 
   open admin.py, doctor.py and main_patient.py in your text editor 
 
@@ -76,7 +74,7 @@ backgrounds.
 ## 4. File Structure
 
 ```
-IIS/
+CHATBOT/
 │
 ├── README.md                    # Project overview and setup instructions
 ├── requirement.txt              # list of dependencies
