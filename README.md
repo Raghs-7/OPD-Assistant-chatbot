@@ -1,4 +1,4 @@
-# IIS
+# CHABOT
 
 ## Desription / objective 
 The objective of this project is to design, develop, and deploy an AI-powered chatbot capable of
