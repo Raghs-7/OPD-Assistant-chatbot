@@ -1,16 +1,25 @@
 import { useState, type FormEvent } from "react";
 import { Star } from "lucide-react";
 import { Modal } from "../../components/Modal";
-import { ApiError, screening } from "../../api/screening";
+import { copy } from "./copy";
+import { ApiError, screening, type Language } from "../../api/screening";
 
 interface Props {
   token: string;
+  language: Language;
   onClose: () => void;
   onSuccess: () => void;
   onExpired: () => void;
 }
 
-export function Feedback({ token, onClose, onSuccess, onExpired }: Props) {
+export function Feedback({
+  language,
+  token,
+  onClose,
+  onSuccess,
+  onExpired,
+}: Props) {
+  const t = copy[language];
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
@@ -32,17 +41,17 @@ export function Feedback({ token, onClose, onSuccess, onExpired }: Props) {
   }
 
   return (
-    <Modal title="How was your experience?" onClose={onClose}>
+    <Modal title={t.experience} closeLabel={t.close} onClose={onClose}>
       <form onSubmit={send}>
         <fieldset className="stars">
-          <legend className="sr-only">Star rating</legend>
+          <legend className="sr-only">{t.rating}</legend>
           {[1, 2, 3, 4, 5].map((score) => (
             <label key={score}>
               <input
                 className="star-control"
                 type="radio"
                 name="rating"
-                aria-label={score === 1 ? "1 star" : `${score} stars`}
+                aria-label={t.stars(score)}
                 checked={rating === score}
                 onChange={() => setRating(score)}
               />
@@ -54,19 +63,19 @@ export function Feedback({ token, onClose, onSuccess, onExpired }: Props) {
           ))}
         </fieldset>
         <label className="block font-medium">
-          Comments (optional)
+          {t.comment}
           <textarea
             className="comment"
             rows={3}
             maxLength={500}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Leave out personal and medical details."
+            placeholder={t.caution}
           />
         </label>
         {failed && (
           <p role="alert" className="error">
-            Couldn’t submit feedback. Please try again.
+            {t.feedbackFailed}
           </p>
         )}
         <button
@@ -74,7 +83,7 @@ export function Feedback({ token, onClose, onSuccess, onExpired }: Props) {
           type="submit"
           disabled={!rating || pending}
         >
-          {pending ? "Sending…" : "Submit feedback"}
+          {pending ? t.sending : t.submit}
         </button>
       </form>
     </Modal>

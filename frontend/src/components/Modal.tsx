@@ -3,10 +3,12 @@ import { X } from "lucide-react";
 
 export function Modal({
   title,
+  closeLabel = "Close",
   children,
   onClose,
 }: {
   title: string;
+  closeLabel?: string;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -33,7 +35,7 @@ export function Modal({
         <h2 id={label} className="text-xl font-bold tracking-tight">
           {title}
         </h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Close">
+        <button className="icon-btn" onClick={onClose} aria-label={closeLabel}>
           <X size={21} />
         </button>
       </div>

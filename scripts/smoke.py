@@ -53,4 +53,6 @@ if __name__ == "__main__":
     )
     assert all(x in review["text"] for x in ["Ravi", "3 times per week", "7/10", "Dizziness"])
     assert screen([("My face is drooping", "complete")])["urgent"]
-    print("Health, consent, Ravi intake, review, session clearing and emergency alert passed.")
+    switched = screen([("मुझे सिर दर्द हो रहा है।", "duration"), ("It's been three days now.", "severity")])
+    assert switched["language"] == "en" and "headache" in switched["text"]
+    print("Health, consent, Ravi intake, review, emergency alert and Hindi to English passed.")

@@ -6,15 +6,22 @@ import {
   MessageCircle,
   LoaderCircle,
 } from "lucide-react";
-import { screening, type Session } from "../../api/screening";
+import { copy } from "./copy";
+import { LanguagePicker } from "./LanguagePicker";
+import { screening, type Session, type Language } from "../../api/screening";
 
 export function Welcome({
   onStart,
+  language,
+  onLanguage,
   notice,
 }: {
+  language: Language;
+  onLanguage: (language: Language) => void;
   onStart: (session: Session) => void;
   notice: string;
 }) {
+  const t = copy[language];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const consent = useRef<HTMLInputElement>(null);
@@ -23,19 +30,17 @@ export function Welcome({
     event.preventDefault();
     if (pending) return;
     if (!consent.current?.checked) {
-      setError("Please give consent before starting.");
+      setError(t.consentRequired);
       consent.current?.focus();
       return;
     }
     setPending(true);
     setError("");
     try {
-      onStart(await screening.start());
+      onStart(await screening.start(language));
     } catch {
       setPending(false);
-      setError(
-        "Unable to start screening. Check your connection and try again.",
-      );
+      setError(t.unavailable);
     }
   }
 
@@ -49,24 +54,28 @@ export function Welcome({
       <section className="welcome-panel panel">
         <div className="hero-art" aria-hidden="true" />
         <div className="welcome-form">
-          <p className="eyebrow">Pre-visit screening</p>
+          <div className="flex items-center gap-2 justify-between flex-wrap">
+            <p className="eyebrow">{t.eyebrow}</p>
+            <LanguagePicker
+              language={language}
+              onChange={onLanguage}
+              disabled={pending}
+            />
+          </div>
           <h1>
-            Let’s get ready
+            {t.title[0]}
             <br />
-            for your visit.
+            {t.title[1]}
           </h1>
-          <p className="intro">
-            I’ll ask a few questions about your symptoms and health history. You
-            can review and change your answers before finishing.
-          </p>
+          <p className="intro">{t.intro}</p>
           <div className="facts">
             <span>
               <Clock3 size={19} />
-              About 5 minutes
+              {t.time}
             </span>
             <span>
               <MessageCircle size={19} />
-              Text chat
+              {t.chat}
             </span>
           </div>
           <form onSubmit={start} noValidate>
@@ -80,10 +89,7 @@ export function Welcome({
                 aria-describedby={error ? "start-error" : undefined}
               />
               <span>
-                I’ll use <strong>fictional details only</strong>. I agree to
-                screening, sharing my completed or urgent report with the
-                assigned doctor and storing my report and feedback for up to 24
-                hours.
+                <strong>{t.fictional}</strong> {t.consent}
               </span>
             </label>
             {error && (
@@ -94,18 +100,18 @@ export function Welcome({
             <button type="submit" className="primary w-full" disabled={pending}>
               {pending ? (
                 <>
-                  Starting… <LoaderCircle className="animate-spin" size={22} />
+                  {t.starting}{" "}
+                  <LoaderCircle className="animate-spin" size={22} />
                 </>
               ) : (
                 <>
-                  Start screening <ArrowRight size={22} />
+                  {t.start} <ArrowRight size={22} />
                 </>
               )}
             </button>
           </form>
           <p className="privacy">
-            <LockKeyhole size={16} /> You can withdraw consent before clearing
-            the chat.
+            <LockKeyhole size={16} /> {t.privacy}
           </p>
         </div>
       </section>

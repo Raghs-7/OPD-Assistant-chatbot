@@ -1,6 +1,6 @@
 # NeuroCare · Neurology OPD
 
-A pre-visit screening kiosk for a neurology outpatient department. Patients describe their symptoms in English, answer follow-up questions for each symptom and review their answers. The kiosk can collect feedback and interrupt screening for urgent warning signs.
+A pre-visit screening kiosk for a neurology outpatient department. Patients describe their symptoms in Hindi or English, answer follow-up questions for each symptom and review their answers. The kiosk can collect feedback and interrupt screening for urgent warning signs.
 
 **Use fictional details only.** This is an unvalidated demonstration. It cannot diagnose, prescribe, contact a clinician or dispatch help. Seek immediate medical care in an emergency.
 
@@ -36,7 +36,8 @@ Use `docker compose down` to stop the services. Model files and the database vol
 2. Enter “I have been having frequent headaches and dizziness.” Verify the four frequency options. Type “3 times per week”, then select 7 for the headache severity.
 3. Enter “three days” and add a note. Answer separately for dizziness. Enter Ravi as the name, age 35, or use **Skip** for optional details.
 4. At review, type “Actually my headache is a five”. Verify the new value and the unchanged dizziness details. Select **Confirm**, then **Finish and clear chat**.
-5. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
+5. Enter “मुझे सिर दर्द हो रहा है।” in a fresh visit. Check that the assistant asks in Hindi when it started. Answer “It's been three days now.” The next prompt should ask for headache severity in English. Use the language menu to switch without answering a question.
+6. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
 
 ## Review a report
 
@@ -53,7 +54,7 @@ flowchart LR
     API --> Safety[Emergency checks]
     Safety -->|Warning sign| Stop[Immediate guidance]
     Safety -->|Continue| Engine[Per-visit state machine]
-    Engine --> Rules[English symptom and feature rules]
+    Engine --> Rules[Canonical symptoms and feature rules]
     Engine -->|Unrecognized phrase| Local[Local Ollama]
     Local --> Validate[Pydantic validation]
     Validate --> Confirm[Patient confirmation]
@@ -109,6 +110,6 @@ See the [text evaluation](docs/evaluation.md) for a reproducible synthetic basel
 | 1 | English text screening, corrections, safety, feedback and local model adapter | Implemented |
 | 2 | Structured reports, doctor dashboard and PDF | Implemented |
 | 3 | Encrypted persistence, roles, consent records and audit trail | Implemented |
-| 4 | Hindi and English dialogue with language switching | Planned |
+| 4 | Hindi and English dialogue with language switching | Implemented |
 | 5 | Local speech input, output and recognition recovery | Planned |
 | 6 | Reception, notifications, analytics and integrated evaluation | Planned |

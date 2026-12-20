@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Kiosk } from "../src/features/kiosk/Kiosk";
@@ -14,6 +14,7 @@ function prompt(
   choices: string[] = [],
 ): Prompt {
   return {
+    language: "en",
     text,
     field,
     choices,
@@ -55,7 +56,10 @@ test("requires explicit consent before creating a session", async () => {
   await begin();
   expect(api).toHaveBeenCalledWith(
     "/api/v1/sessions",
-    expect.objectContaining({ method: "POST", body: '{"consent":true}' }),
+    expect.objectContaining({
+      method: "POST",
+      body: '{"consent":true,"language":"en"}',
+    }),
   );
   expect(sessionStorage.length + localStorage.length).toEqual(0);
 });
@@ -274,5 +278,91 @@ test("expired withdrawal clears the screen without claiming deletion", async () 
   expect(screen.getByRole("status")).toHaveTextContent(
     "couldn’t confirm deletion",
   );
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+test("Hindi consent, help and feedback use the selected language", async () => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("checkbox"));
+  await user.selectOptions(screen.getByRole("combobox"), "hi");
+  expect(document.documentElement.lang).toBe("hi");
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(screen.getByText("केवल काल्पनिक जानकारी दें।")).toBeVisible();
+  await user.click(button("सहायता"));
+  expect(screen.getByRole("dialog")).toHaveTextContent("सहमति कैसे वापस लें");
+  await user.click(button("बंद करें"));
+  await user.click(button("जाँच शुरू करें"));
+  expect(screen.getByRole("alert")).toHaveTextContent("सहमति दें");
+  expect(api).not.toHaveBeenCalled();
+  api.mockResolvedValueOnce(
+    Response.json({
+      token,
+      session_ttl_seconds: 120,
+      prompt: { ...prompt("आपको क्या परेशानी है?"), language: "hi" },
+    }),
+  );
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(button("जाँच शुरू करें"));
+  expect(api).toHaveBeenCalledWith(
+    "/api/v1/sessions",
+    expect.objectContaining({ body: '{"consent":true,"language":"hi"}' }),
+  );
+  expect(screen.getByRole("log")).toHaveTextContent("आपको क्या परेशानी है?");
+  await user.click(button("फ़ीडबैक"));
+  expect(screen.getByRole("radio", { name: "5 स्टार" })).toBeVisible();
+  expect(button("फ़ीडबैक भेजें")).toBeDisabled();
+});
+
+test("language changes update the current prompt without sending a draft or losing history", async () => {
+  const user = await begin();
+  api
+    .mockResolvedValueOnce(
+      Response.json(prompt("When did it start?", "duration")),
+    )
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("सिर दर्द कब शुरू हुआ?", "duration", ["छोड़ें"]),
+        language: "hi",
+      }),
+    )
+    .mockResolvedValueOnce(Response.json(prompt("How severe?", "severity")));
+  await user.type(input(), "headache{Enter}three days");
+  const select = screen.getByRole("combobox");
+  await user.selectOptions(select, "hi");
+  expect(screen.getByRole("alert")).toHaveTextContent("couldn’t change");
+  expect(input()).toHaveValue("three days");
+  expect(select).toHaveValue("en");
+  await user.selectOptions(select, "hi");
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/language",
+    expect.objectContaining({
+      method: "POST",
+      body: '{"language":"hi"}',
+      headers: expect.objectContaining({ Authorization: "Bearer " + token }),
+    }),
+  );
+  expect(screen.getByLabelText("आपका जवाब")).toHaveValue("three days");
+  expect(button("छोड़ें")).toBeEnabled();
+  expect(screen.getByRole("log")).toHaveTextContent("सिर दर्द कब शुरू हुआ?");
+  expect(screen.getByRole("log")).not.toHaveTextContent("When did it start?");
+  expect(screen.getAllByText("headache")).toHaveLength(1);
+  await user.click(button("जवाब भेजें"));
+  await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+  expect(
+    screen.getByText("सिर दर्द कब शुरू हुआ?").closest("[lang]"),
+  ).toHaveAttribute("lang", "hi");
+  expect(screen.getByRole("log")).toHaveTextContent("How severe?");
+  expect(
+    api.mock.calls.filter(([url]) => url === "/api/v1/turns"),
+  ).toHaveLength(2);
+});
+
+test("an expired language change erases the previous patient's draft", async () => {
+  const user = await begin();
+  api.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await user.type(input(), "private draft");
+  await user.selectOptions(screen.getByRole("combobox"), "hi");
+  expect(screen.getByRole("status")).toHaveTextContent("expired");
   expect(screen.queryByRole("textbox")).toBeNull();
 });

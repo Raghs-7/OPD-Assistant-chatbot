@@ -6,7 +6,8 @@ The React kiosk requests a new visit only after explicit consent. The server rec
 
 | Operation | Endpoint | Contract |
 | --- | --- | --- |
-| Begin | POST `/api/v1/sessions` | Boolean consent, then token and first prompt |
+| Begin | POST `/api/v1/sessions` | Boolean consent and optional language, then token and first prompt |
+| Switch language | POST `/api/v1/language` | Set `language` to `en` or `hi`, redisplay the pending question without answering it |
 | Respond | POST `/api/v1/turns` | UUID turn ID and 1–1,000 characters of text |
 | Rate | POST `/api/v1/feedback` | Rating 1–5, optional comment of up to 500 characters |
 | Clear | DELETE `/api/v1/sessions` | Immediately invalidate the bearer and discard its visit |
@@ -18,7 +19,7 @@ Each session serializes updates and handles network retries using a turn UUID. R
 
 ## Clinical boundaries
 
-The emergency check runs before routine extraction on every text turn. It examines the current answer and active symptom, including answers such as “it started suddenly”. An urgent match returns an immediate warning and ends routine intake. This demo has no active staff paging. Rules are conservative, English-only, and may miss indirect expressions or flag benign statements. A lack of alerts gives no assurance of safety.
+The emergency check runs before routine extraction on every text turn. It examines the current answer and active symptom, including answers such as “it started suddenly”. An urgent match returns an immediate warning and ends routine intake. This demo has no active staff paging. Rules cover a limited English and Hindi vocabulary and may miss indirect expressions or flag benign statements. A lack of alerts gives no assurance of safety.
 
 The warning-sign tests are based on the project brief and informed by [CDC stroke signs](https://www.cdc.gov/stroke/signs-symptoms/index.html), [NHS guidance on sudden severe headaches](https://www.nhs.uk/conditions/subarachnoid-haemorrhage/) and [MedlinePlus information on loss of consciousness](https://medlineplus.gov/ency/article/000022.htm). A clinical team must review rules and local emergency routing before any deployment.
 
@@ -48,3 +49,11 @@ The doctor dashboard reads summary metadata and fetches the details for one sele
 | POST `/api/v1/auth/logout` | Revoke a token |
 
 See [security and compliance](security.md) for retention and data boundaries. Alembic manages the PostgreSQL schema. Operations routes under `/api/v1/operations` expose aggregate `GET /usage` to staff and administrators. Only administrators can inspect `GET /audit` or erase a record with `DELETE /reports/{id}`.
+
+## Multilingual turns
+
+The service detects Devanagari and Latin letters per turn. Numeric answers keep the previous language. The language menu also refreshes the pending question without changing the intake. Known symptom labels, frequency categories, units, numbers and control words map to the same canonical fields in both languages. Free-form notes, names and warning quotes retain the original wording. The local model only receives eligible unresolved English symptom text.
+
+This is a bounded vocabulary. A script cannot identify every language and the rules can miss negation, transliterated Hindi, accents, mixed-language phrases or urgent descriptions. Ask for clarification on an unsupported response. Never infer that no alert means the person is safe.
+
+To prepare another locale such as Tamil or Bengali, add a validated pack alongside `backend/app/services/languages/hi.json` with a script matcher, numeral map, symptom and alert patterns, labels, review units and prompts. Add matching kiosk copy, menu metadata, fonts and speech coverage. Review grammar and safety with native speakers and a clinical team, then run the switch, denial, emergency and PDF tests for that language before enabling it.

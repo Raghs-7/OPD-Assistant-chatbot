@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --font-sans:
+    "DM Sans Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
   --color-ink: #112752;
   --color-muted: #4f607b;
   --color-brand: #2359df;
@@ -792,5 +793,73 @@ dialog::backdrop {
   .opening img,
   .opening p {
     display: none;
+  }
+}
+
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 12px;
+  background: #f0f5ff;
+  color: #174eae;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.language-picker svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.language-picker select {
+  min-height: 44px;
+  padding-inline: 34px 5px;
+  border-right: 8px solid transparent;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.language-picker select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.language-picker:hover {
+  background: #e1ecff;
+}
+.welcome-form:lang(hi) h1,
+.eyebrow:lang(hi),
+.screening-header:lang(hi) h1,
+.opening:lang(hi) h2,
+dialog:lang(hi) h2 {
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+.welcome-form:lang(hi) h1 {
+  font-size: clamp(2rem, 3.6vw, 3.05rem);
+}
+.screening-header h1 {
+  overflow-wrap: anywhere;
+}
+.composer textarea {
+  min-width: 0;
+}
+@media (max-width: 440px) {
+  .welcome .eyebrow {
+    font-size: 0.69rem;
+    letter-spacing: 0.05em;
+  }
+  .welcome .eyebrow::before,
+  .screening-header .language-picker svg {
+    display: none;
+  }
+  .screening-header .language-picker select {
+    padding-left: 8px;
+  }
+  .screening-header .rated {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+  }
+  .screening-header h1 {
+    font-size: 1rem;
   }
 }

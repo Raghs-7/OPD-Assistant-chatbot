@@ -81,3 +81,40 @@ test("urgent guidance interrupts intake on mobile", async ({ page }) => {
   await expect(page.getByRole("log")).toHaveCount(0);
   await expect(page.getByRole("checkbox")).not.toBeChecked();
 });
+
+test("Hindi headache intake continues in English on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("hi");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "जाँच शुरू करें" }).click();
+  const input = page.getByRole("textbox", { name: "आपका जवाब" });
+  const log = page.getByRole("log");
+  const symptom = "मुझे सिर दर्द हो रहा है।";
+  await input.fill(symptom);
+  await input.press("Enter");
+  await expect(log).toContainText("कब");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await input.fill("It's been three days now.");
+  await input.press("Enter");
+  await expect(log).toContainText("1 to 10");
+  await expect(log).toContainText("headache");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("button", { name: "7", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("combobox", { name: "Language" }).selectOption("hi");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page.getByText(symptom)).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "7", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "चैट समाप्त करें" }).click();
+  await page.getByRole("button", { name: "समाप्त करें और हटाएँ" }).click();
+  await expect(page.getByRole("status")).toContainText("सहमति वापस");
+});

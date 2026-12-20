@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSo
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 
-from app.schemas import Consent, Feedback, Response, SessionCreated, SocketAuth, Turn
+from app.schemas import Consent, Feedback, Language, Response, SessionCreated, SocketAuth, Turn
 from app.services.sessions import SessionError, Sessions
 
 router = APIRouter(prefix="/api/v1")
@@ -32,7 +32,12 @@ type Token = Annotated[str, Depends(bearer)]
 
 @router.post("/sessions", status_code=201)
 async def start(body: Consent, store: Store) -> SessionCreated:
-    return await store.start(body.consent)
+    return await store.start(body.consent, body.language)
+
+
+@router.post("/language")
+async def language(body: Language, store: Store, token: Token) -> Response:
+    return await store.language(token, body.language)
 
 
 @router.delete("/sessions", status_code=204)

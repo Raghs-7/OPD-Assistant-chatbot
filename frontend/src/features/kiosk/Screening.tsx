@@ -14,43 +14,50 @@ import {
   screening,
   type Answer,
   type Session,
+  type Language,
 } from "../../api/screening";
 import { Modal } from "../../components/Modal";
+import { copy } from "./copy";
+import { LanguagePicker } from "./LanguagePicker";
 import { Feedback } from "./Feedback";
 
 interface Props {
   session: Session;
+  onLanguage: (language: Language) => void;
   onClear: (message?: string) => void;
 }
 
 interface Message {
   user: boolean;
+  language: Language;
   text: string;
 }
 
-const expired =
-  "Your session expired. To protect your privacy, this screen has been cleared.";
-
-function stage(field: string) {
+function stage(field: string, language: Language) {
+  const t = copy[language];
   switch (field) {
     case "name":
     case "age":
     case "gender":
-      return "About you";
+      return t.about;
     case "history":
     case "medications":
     case "lifestyle":
-      return "Health history";
+      return t.history;
     case "review":
     case "edit":
-      return "Review answers";
+      return t.review;
     default:
-      return "Symptoms";
+      return t.symptoms;
   }
 }
 
-export function Screening({ session, onClear }: Props) {
+export function Screening({ session, onClear, onLanguage }: Props) {
   const [prompt, setPrompt] = useState(session.prompt);
+  const [switching, setSwitching] = useState(false);
+  const { language } = prompt;
+  const t = copy[language];
+  const expired = t.expired;
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -86,19 +93,28 @@ export function Screening({ session, onClear }: Props) {
       window.removeEventListener("pagehide", clear);
       document.removeEventListener("visibilitychange", checkExpiry);
     };
-  }, [token, session_ttl_seconds, onClear, prompt]);
+  }, [token, session_ttl_seconds, onClear, prompt, expired]);
 
   useEffect(() => {
-    if (log.current) {
-      const chat = log.current;
-      const latest = chat.lastElementChild;
-      if (latest && latest.clientHeight > chat.clientHeight - 48) {
-        latest.scrollIntoView?.({ block: "start" });
-      } else if (!opening) {
-        chat.scrollTop = chat.scrollHeight;
+    if (!done && !answer) input.current?.focus({ preventScroll: true });
+    const chat = log.current;
+    if (!chat || opening) return;
+    function reveal(container: HTMLDivElement) {
+      const latest = container.lastElementChild;
+      if (latest && latest.clientHeight > container.clientHeight - 48) {
+        container.scrollTop +=
+          latest.getBoundingClientRect().top -
+          container.getBoundingClientRect().top;
+      } else {
+        container.scrollTop = container.scrollHeight;
       }
     }
-    if (!done && !answer) input.current?.focus({ preventScroll: true });
+    reveal(chat);
+    // A mobile keyboard or rotation can shrink the transcript after a reply.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => reveal(chat));
+    observer.observe(chat);
+    return () => observer.disconnect();
   }, [prompt, done, answer, error, opening]);
 
   async function end() {
@@ -107,11 +123,7 @@ export function Screening({ session, onClear }: Props) {
       await screening.end(token);
       onClear();
     } catch (e) {
-      onClear(
-        e instanceof ApiError && e.status === 401
-          ? ""
-          : "This screen has been cleared. We couldn’t confirm that the session ended on the server. Inactive sessions expire automatically.",
-      );
+      onClear(e instanceof ApiError && e.status === 401 ? "" : t.unconfirmed);
     }
   }
 
@@ -121,14 +133,10 @@ export function Screening({ session, onClear }: Props) {
     setWithdrawError(false);
     try {
       await screening.withdraw(token);
-      onClear(
-        "Consent withdrawn. Your screening and feedback have been deleted.",
-      );
+      onClear(t.withdrawn);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
-        onClear(
-          "Your session ended. We couldn’t confirm deletion. Please contact staff.",
-        );
+        onClear(t.withdrawalExpired);
       } else {
         setWithdrawError(true);
         setClosing(false);
@@ -136,8 +144,24 @@ export function Screening({ session, onClear }: Props) {
     }
   }
 
+  async function changeLanguage(next: Language) {
+    if (next === language || switching || done || closing || answer) return;
+    setSwitching(true);
+    setError("");
+    try {
+      const localized = await screening.changeLanguage(token, next);
+      setPrompt(localized);
+      onLanguage(localized.language);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return onClear(expired);
+      setError(t.switchFailed);
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   async function respond(turn: Answer) {
-    if (busy || done || closing) return;
+    if (busy || done || closing || switching) return;
     setDraft("");
     setAnswer(turn);
     setError("");
@@ -145,19 +169,20 @@ export function Screening({ session, onClear }: Props) {
       const next = await screening.respond(token, turn);
       setMessages((previous) => [
         ...previous,
-        { user: false, text: prompt.text },
-        { user: true, text: turn.text },
+        { user: false, text: prompt.text, language },
+        { user: true, text: turn.text, language: next.language },
       ]);
       setPrompt(next);
+      onLanguage(next.language);
       setAnswer(null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return onClear(expired);
       if (e instanceof ApiError && e.status === 422) {
         setDraft(turn.text);
         setAnswer(null);
-        setError("Please check your answer and try again.");
+        setError(t.invalid);
       } else {
-        setError("We couldn’t confirm your answer. Please retry.");
+        setError(t.failed);
       }
     }
   }
@@ -173,40 +198,49 @@ export function Screening({ session, onClear }: Props) {
   }
 
   const title = prompt.urgent
-    ? "Urgent assistance"
+    ? t.urgent
     : prompt.complete
-      ? "Screening complete"
-      : stage(prompt.field);
+      ? t.complete
+      : stage(prompt.field, language);
 
   return (
     <main className="screening panel">
       <div className="screening-header">
         <h1>{title}</h1>
         <div className="flex gap-1 items-center">
+          {!done && (
+            <LanguagePicker
+              language={language}
+              onChange={changeLanguage}
+              disabled={!!answer || switching || closing}
+            />
+          )}
           {!prompt.urgent &&
             (rated ? (
               <span role="status" className="rated">
-                <Check size={17} /> Thanks for your feedback
+                <Check size={17} /> {t.thanks}
               </span>
             ) : (
               <button
                 className="text-btn"
-                aria-label="Feedback"
+                aria-label={t.feedback}
                 onClick={() => setModal("feedback")}
               >
                 <MessageSquareText size={19} />
-                <span className="hidden sm:inline">Feedback</span>
+                <span className="hidden sm:inline">{t.feedback}</span>
               </button>
             ))}
           {!done && (
             <button
               className="text-btn exit"
+              aria-label={t.end}
               onClick={() => {
                 setWithdrawError(false);
                 setModal("end");
               }}
             >
-              <LogOut size={18} /> End chat
+              <LogOut size={18} />{" "}
+              <span className="hidden sm:inline">{t.end}</span>
             </button>
           )}
         </div>
@@ -215,7 +249,7 @@ export function Screening({ session, onClear }: Props) {
         className="transcript"
         ref={log}
         role="log"
-        aria-label="Conversation"
+        aria-label={t.conversation}
         aria-live="polite"
       >
         {messages.map((message, index) => (
@@ -225,21 +259,16 @@ export function Screening({ session, onClear }: Props) {
           <div className="opening">
             <img src="/brand.svg" alt="" width="54" height="54" />
             <h2>{prompt.text}</h2>
-            <p>
-              Describe how you feel in your own words. You can mention more than
-              one symptom.
-            </p>
+            <p>{t.describe}</p>
             <button
               className="text-btn sample"
-              disabled={!!draft}
+              disabled={!!draft || switching}
               onClick={() => {
-                setDraft(
-                  "I have been having frequent headaches and dizziness.",
-                );
+                setDraft(t.sample);
                 input.current?.focus();
               }}
             >
-              <SquarePen size={17} /> Fill in a sample answer
+              <SquarePen size={17} /> {t.fill}
             </button>
           </div>
         ) : prompt.urgent ? (
@@ -248,12 +277,12 @@ export function Screening({ session, onClear }: Props) {
             <p>{prompt.text}</p>
           </div>
         ) : (
-          <Bubble user={false} text={prompt.text} />
+          <Bubble language={language} user={false} text={prompt.text} />
         )}
-        {answer && <Bubble user text={answer.text} />}
+        {answer && <Bubble language={language} user text={answer.text} />}
         {busy && (
           <span className="pending" role="status">
-            Preparing your next question…
+            {t.pending}
           </span>
         )}
       </div>
@@ -267,7 +296,7 @@ export function Screening({ session, onClear }: Props) {
                 className="text-btn ml-auto"
                 onClick={() => respond(answer)}
               >
-                <RotateCw size={17} /> Retry
+                <RotateCw size={17} /> {t.retry}
               </button>
             )}
           </div>
@@ -275,7 +304,7 @@ export function Screening({ session, onClear }: Props) {
         {done ? (
           <div className="flex flex-col gap-1 sm:flex-row-reverse sm:gap-4">
             <button className="primary flex-1" disabled={closing} onClick={end}>
-              Finish and clear chat
+              {t.finish}
             </button>
             <button
               className="text-btn"
@@ -285,7 +314,7 @@ export function Screening({ session, onClear }: Props) {
                 setModal("withdraw");
               }}
             >
-              Withdraw consent
+              {t.withdraw}
             </button>
           </div>
         ) : (
@@ -293,7 +322,11 @@ export function Screening({ session, onClear }: Props) {
             {!answer && prompt.choices.length > 0 && (
               <div className={"choices " + prompt.field}>
                 {prompt.choices.map((option) => (
-                  <button key={option} onClick={() => send(option)}>
+                  <button
+                    disabled={switching}
+                    key={option}
+                    onClick={() => send(option)}
+                  >
                     {option}
                   </button>
                 ))}
@@ -302,8 +335,8 @@ export function Screening({ session, onClear }: Props) {
             <form className="composer" onSubmit={submit}>
               <textarea
                 ref={input}
-                aria-label="Your answer"
-                placeholder="Type your answer…"
+                aria-label={t.answer}
+                placeholder={t.placeholder}
                 value={draft}
                 autoComplete="off"
                 spellCheck={false}
@@ -325,8 +358,8 @@ export function Screening({ session, onClear }: Props) {
               <button
                 type="submit"
                 className="send"
-                disabled={!draft.trim() || !!answer}
-                aria-label="Send answer"
+                disabled={!draft.trim() || !!answer || switching}
+                aria-label={t.send}
               >
                 <SendHorizontal size={22} />
               </button>
@@ -336,19 +369,18 @@ export function Screening({ session, onClear }: Props) {
       </div>
       {(modal === "end" || modal === "withdraw") && (
         <Modal
-          title={modal === "end" ? "End this screening?" : "Withdraw consent?"}
+          closeLabel={t.close}
+          title={modal === "end" ? t.endTitle : t.withdrawTitle}
           onClose={() => {
             if (!closing) setModal(null);
           }}
         >
           <p className="muted">
-            {modal === "end"
-              ? "This withdraws your consent and clears your screening and feedback. You’ll need to start again if you return."
-              : "This deletes your screening, report and feedback from the demo and clears your chat. Access logs and any previously downloaded copies remain."}
+            {modal === "end" ? t.endBody : t.withdrawBody}
           </p>
           {withdrawError && (
             <p className="error mt-3" role="alert">
-              We couldn’t confirm deletion. Please retry or contact staff.
+              {t.deleteFailed}
             </p>
           )}
           <div className="dialog-actions">
@@ -357,20 +389,17 @@ export function Screening({ session, onClear }: Props) {
               disabled={closing}
               onClick={() => setModal(null)}
             >
-              {modal === "end" ? "Keep chatting" : "Cancel"}
+              {modal === "end" ? t.keep : t.cancel}
             </button>
             <button className="primary" disabled={closing} onClick={withdraw}>
-              {closing
-                ? "Deleting…"
-                : modal === "end"
-                  ? "End and clear"
-                  : "Withdraw and delete"}
+              {closing ? t.deleting : modal === "end" ? t.clear : t.delete}
             </button>
           </div>
         </Modal>
       )}
       {modal === "feedback" && (
         <Feedback
+          language={language}
           token={token}
           onClose={() => setModal(null)}
           onSuccess={() => {
@@ -384,10 +413,12 @@ export function Screening({ session, onClear }: Props) {
   );
 }
 
-function Bubble({ user, text }: Message) {
+function Bubble({ user, text, language }: Message) {
   return (
-    <div className={user ? "bubble user" : "bubble"}>
-      <span className="sr-only">{user ? "You" : "NeuroCare"}: </span>
+    <div lang={language} className={user ? "bubble user" : "bubble"}>
+      <span className="sr-only">
+        {user ? copy[language].you : "NeuroCare"}:{" "}
+      </span>
       {!user && <img alt="" src="/brand.svg" width="34" height="34" />}
       <p>{text}</p>
     </div>

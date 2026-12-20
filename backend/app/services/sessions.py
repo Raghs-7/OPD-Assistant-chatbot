@@ -14,9 +14,10 @@ from app.core.security import Security
 from app.providers.extraction import Extractor
 from app.schemas import Feedback, Response, SessionCreated, Turn
 from app.services.conversation import Intake, advance, needs_extraction, opening
+from app.services.conversation.prompts import current
+from app.services.languages import PACKS, canonical, detect, localize, warning_for
 from app.services.queue import ReportQueue
 from app.services.reports import build_report
-from app.services.safety import emergency_message
 
 
 class SessionError(Exception):
@@ -29,6 +30,7 @@ class SessionError(Exception):
 @dataclass
 class Visit:
     expires: float
+    language: str = "en"
     id: UUID = field(default_factory=uuid4)
     consent_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     intake: Intake = field(default_factory=Intake)
@@ -63,13 +65,13 @@ class Sessions:
         for key in [k for k, visit in self._visits.items() if visit.expires <= now]:
             del self._visits[key]
 
-    async def start(self, consent: bool) -> SessionCreated:
+    async def start(self, consent: bool, language: str = "en") -> SessionCreated:
         if not consent:
             raise SessionError(422, "Your consent is required to begin screening.")
         self.cleanup()
         if len(self._visits) >= self.capacity:
             raise SessionError(503, "No screening slots available. Please ask staff for help.")
-        visit = Visit(expires=monotonic() + self.ttl)
+        visit = Visit(language=language, expires=monotonic() + self.ttl)
         token = self.security.patient_token(visit.id)
         self._visits[_digest(token)] = visit
         try:
@@ -79,7 +81,11 @@ class Sessions:
             self.security.revoke(token)
             raise
         return SessionCreated(
-            token=token, session_ttl_seconds=self.ttl, prompt=Response(**opening().model_dump())
+            token=token,
+            session_ttl_seconds=self.ttl,
+            prompt=Response(
+                language=language, **localize(opening(), visit.intake, language).model_dump()
+            ),
         )
 
     def get(self, token: str) -> Visit:
@@ -110,6 +116,18 @@ class Sessions:
             self.get(token)
             await self.reports.feedback(visit.id, feedback)
 
+    async def language(self, token: str, language: str) -> Response:
+        visit = self.get(token)
+        async with visit.lock:
+            self.get(token)
+            if visit.last and visit.last.complete:
+                raise SessionError(409, "Screening has ended.")
+            visit.language = language
+            visit.expires = monotonic() + self.ttl
+            prompt = localize(current(visit.intake), visit.intake, language)
+            visit.last = Response(language=language, **prompt.model_dump())
+            return visit.last
+
     async def turn(self, token: str, turn: Turn) -> Response:
         visit = self.get(token)
         async with visit.lock:
@@ -123,22 +141,29 @@ class Sessions:
             if visit.last and visit.last.complete:
                 raise SessionError(409, "Screening has ended.")
             intake = visit.intake.model_copy(deep=True)
-            warning = emergency_message(turn.text, active_symptom=visit.intake.active)
+            language = detect(turn.text, visit.language)
+            warning = warning_for(turn.text, language, intake)
             if warning:
-                reply = Response(text=warning, field="complete", complete=True, urgent=True)
+                reply = Response(
+                    language=language, text=warning, field="complete", complete=True, urgent=True
+                )
             elif len(visit.replies) >= 100:
                 reply = Response(
-                    text="Please ask a staff member to help finish this screening.",
+                    language=language,
+                    text=PACKS[language].questions["help"]
+                    if language in PACKS
+                    else "Please ask a staff member to help finish this screening.",
                     field="complete",
                     complete=True,
                 )
             else:
                 suggestions = []
-                if needs_extraction(visit.intake, turn.text):
+                text = canonical(turn.text, language, intake)
+                if language == "en" and needs_extraction(intake, text):
                     suggestions = await self.extractor.suggest(turn.text)
                     self.get(token)
-                prompt = advance(intake, turn.text, suggestions)
-                reply = Response(**prompt.model_dump())
+                prompt = localize(advance(intake, text, suggestions), intake, language)
+                reply = Response(language=language, **prompt.model_dump())
             # An interrupted or abandoned form must never look like a confirmed visit.
             if warning or intake.field == "complete":
                 report = build_report(intake, urgent_reason=turn.text if warning else None)
@@ -152,6 +177,7 @@ class Sessions:
                             raise SessionError(503, "Could not save. Please retry.") from None
                         # Emergency guidance must still reach the patient during an outage.
                         logging.getLogger(__name__).error("Urgent record storage unavailable")
+            visit.language = language
             visit.intake = intake
             visit.expires = monotonic() + self.ttl
             visit.last = reply

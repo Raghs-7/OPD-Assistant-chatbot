@@ -1,4 +1,8 @@
+export const languageNames = { en: "English", hi: "हिंदी" };
+export type Language = keyof typeof languageNames;
+
 export interface Prompt {
+  language: Language;
   text: string;
   field: string;
   choices: string[];
@@ -46,8 +50,10 @@ async function request(
 }
 
 export const screening = {
-  start: async (): Promise<Session> =>
-    (await request("sessions", { consent: true })).json(),
+  start: async (language: Language): Promise<Session> =>
+    (await request("sessions", { consent: true, language })).json(),
+  changeLanguage: async (token: string, language: Language): Promise<Prompt> =>
+    (await request("language", { language }, token)).json(),
   respond: async (token: string, answer: Answer): Promise<Prompt> =>
     (await request("turns", answer, token)).json(),
   giveFeedback: (token: string, rating: number, comment: string) =>
