@@ -53,4 +53,5 @@ export const screening = {
   giveFeedback: (token: string, rating: number, comment: string) =>
     request("feedback", { rating, comment }, token),
   end: (token: string) => request("sessions", undefined, token),
+  withdraw: (token: string) => request("consent", undefined, token),
 };

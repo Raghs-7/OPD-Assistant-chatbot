@@ -217,3 +217,62 @@ test("a late failure from a previous session cannot clear the new visitor’s ch
   });
   expect(input()).toHaveValue("next visit");
 });
+
+test("team sign-in presents separate clinical and staff entry points outside the chat", async () => {
+  const user = userEvent.setup();
+  await user.click(button("Team"));
+  expect(screen.getByRole("link", { name: "Doctor sign-in" })).toHaveAttribute(
+    "href",
+    "/doctor",
+  );
+  expect(
+    screen.getByRole("link", { name: "Staff and admin sign-in" }),
+  ).toHaveAttribute("href", "/staff");
+  await user.click(button("Close"));
+  await begin();
+  expect(screen.queryByRole("button", { name: "Team" })).toBeNull();
+});
+
+test("withdrawal requires confirmation and can be retried after a network error", async () => {
+  const user = await begin();
+  api
+    .mockResolvedValueOnce(Response.json(prompt("Report ready.", "complete")))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(noContent());
+  await user.type(input(), "Confirm{Enter}");
+  await user.click(button("Withdraw consent"));
+  await user.click(button("Cancel"));
+  expect(api).toHaveBeenCalledTimes(2);
+  await user.click(button("Withdraw consent"));
+  await user.click(button("Withdraw and delete"));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "couldn’t confirm deletion",
+  );
+  expect(screen.getByRole("log")).toHaveTextContent("Report ready");
+  await user.click(button("Withdraw and delete"));
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/consent",
+    expect.objectContaining({
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + token },
+    }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Consent withdrawn");
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+test("expired withdrawal clears the screen without claiming deletion", async () => {
+  const user = await begin();
+  api.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await user.type(input(), "draft");
+  await user.click(button("End chat"));
+  await user.click(button("End and clear"));
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/consent",
+    expect.objectContaining({ method: "DELETE" }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "couldn’t confirm deletion",
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+});

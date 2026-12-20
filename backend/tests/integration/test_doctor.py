@@ -1,5 +1,6 @@
 import io
 import secrets
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -48,10 +49,10 @@ def test_doctor_access_isolated_and_revocable(authorized):
     report_id = client.get(DOCTOR, headers=doctor).json()[0]["id"]
     url = f"{DOCTOR}/{report_id}"
     assert client.post(f"{API}/auth/logout", headers=doctor).status_code == 204
-    for headers in ({}, patient, doctor):
+    for headers, status in (({}, 401), (patient, 403), (doctor, 401)):
         for path in [DOCTOR, url, f"{url}/pdf"]:
-            assert client.get(path, headers=headers).status_code == 401
-        assert client.post(f"{url}/review", headers=headers).status_code == 401
+            assert client.get(path, headers=headers).status_code == status
+        assert client.post(f"{url}/review", headers=headers).status_code == status
     for username in ("Doctor", "doctor"):
         wrong = {"username": username, "password": secrets.token_urlsafe(16)}
         assert client.post(f"{API}/auth/login", json=wrong).status_code == 401
@@ -129,9 +130,9 @@ def test_abandoned_session_is_not_a_report_and_urgent_text_is_preserved(authoriz
 
 def test_demo_report_expiry(authorized, monkeypatch):
     client, doctor = authorized
-    monkeypatch.setattr("app.services.queue.monotonic", lambda: 0)
     turns(client, begin(client), "My face is drooping")
     (report,) = client.get(DOCTOR, headers=doctor).json()
-    monkeypatch.setattr("app.services.queue.monotonic", lambda: 3601)
+    later = datetime.now(UTC) + timedelta(hours=24, seconds=1)
+    monkeypatch.setattr("app.services.queue.now", lambda: later)
     assert client.get(f"{DOCTOR}/{report['id']}", headers=doctor).status_code == 404
     assert client.get(DOCTOR, headers=doctor).json() == []

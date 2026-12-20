@@ -3,5 +3,8 @@
 !app/**
 !pyproject.toml
 !uv.lock
+!migrations/
+!migrations/**
+!alembic.ini
 **/__pycache__
 **/*.pyc

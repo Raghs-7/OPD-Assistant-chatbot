@@ -1,12 +1,13 @@
+import asyncio
 from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import Settings
 from app.main import create_app
-from app.services.sessions import Sessions
 
 API = "/api/v1"
 
@@ -185,13 +186,32 @@ def test_socket_rejects_invalid_session_or_origin(client):
 async def test_deleted_visit_cannot_be_resurrected_by_delayed_model():
     class Interrupted:
         async def suggest(self, text):
-            sessions.end(token)
+            assert (await client.delete(f"{API}/sessions", headers=headers)).status_code == 204
             return ["dizziness"]
 
-    from app.schemas import Turn
-    from app.services.sessions import SessionError
+    app = create_app(extractor=Interrupted())
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        token = (await client.post(f"{API}/sessions", json={"consent": True})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        body = {"turn_id": str(uuid4()), "text": "Ground is moving"}
+        async with asyncio.timeout(2):
+            result = await client.post(f"{API}/turns", headers=headers, json=body)
+        assert result.status_code == 401
 
-    sessions = Sessions(Interrupted(), ttl=900, capacity=1)
-    token = sessions.start(True).token
-    with pytest.raises(SessionError, match="ended"):
-        await sessions.turn(token, Turn(turn_id=uuid4(), text="Ground is moving"))
+
+def test_urgent_guidance_survives_storage_outage(client, monkeypatch, caplog):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    async def unavailable(visit, report):
+        raise SQLAlchemyError(report.urgent_reason)
+
+    monkeypatch.setattr(client.app.state.sessions.reports, "add", unavailable)
+    patient = start(client)
+    text = "Ravi, 35. My speech is slurred."
+    result = send(client, patient, text)
+    assert result.status_code == 200
+    assert result.json()["urgent"] and "emergency" in result.json()["text"]
+    assert "Ravi" not in caplog.text and "slurred" not in caplog.text

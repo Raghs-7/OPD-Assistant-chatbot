@@ -1,5 +1,11 @@
 import { useCallback, useState } from "react";
-import { CircleHelp, Info, Stethoscope } from "lucide-react";
+import {
+  CircleHelp,
+  Info,
+  PanelsTopLeft,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { type Session } from "../../api/screening";
 import { Screening } from "./Screening";
@@ -11,6 +17,7 @@ export function Kiosk() {
     notice: string;
   }>({ session: null, notice: "" });
   const [help, setHelp] = useState(false);
+  const [team, setTeam] = useState(false);
 
   const clear = useCallback(
     (message = "") => {
@@ -37,13 +44,14 @@ export function Kiosk() {
               Demo mode
             </span>
             {!session && (
-              <a
-                href="/doctor"
-                className="text-btn ml-2 font-semibold max-sm:px-1! max-sm:gap-1! max-sm:text-xs!"
+              <button
+                className="text-btn ml-2"
+                aria-haspopup="dialog"
+                onClick={() => setTeam(true)}
               >
-                <Stethoscope size={17} className="max-sm:hidden" />
-                Doctor sign-in
-              </a>
+                <Users size={17} />
+                Team
+              </button>
             )}
             <button
               className="text-btn help"
@@ -71,6 +79,23 @@ export function Kiosk() {
           immediate medical care.
         </span>
       </footer>
+      {team && (
+        <Modal title="Team sign-in" onClose={() => setTeam(false)}>
+          <p className="muted">
+            Choose your workspace for the Neurology OPD demo.
+          </p>
+          <nav className="grid gap-3 mt-5 font-semibold">
+            <a href="/doctor" className="secondary">
+              <Stethoscope size={18} />
+              Doctor sign-in
+            </a>
+            <a href="/staff" className="secondary">
+              <PanelsTopLeft size={18} />
+              Staff and admin sign-in
+            </a>
+          </nav>
+        </Modal>
+      )}
       {help && (
         <Modal title="How screening works" onClose={() => setHelp(false)}>
           <div className="help-body">
@@ -89,9 +114,18 @@ export function Kiosk() {
             <p>
               The screening service processes your answers to ask follow-up
               questions and prepare a summary. It may use a local AI model for
-              symptom recognition. Ending a session or leaving it idle clears
-              the chat. Completed and urgent reports remain in memory for up to
-              one hour, accessible only to the demo doctor.
+              symptom recognition. Reports and feedback are kept for up to 24
+              hours in this demo. Reports and comments are encrypted. The
+              assigned doctor can read your completed or urgent report. Staff
+              can see the number of ratings and the average score.
+            </p>
+            <h3>How to withdraw consent</h3>
+            <p>
+              End an unfinished screening to clear your answers. After a
+              completed or urgent screening, choose Withdraw consent before
+              clearing the chat to delete the report and feedback. Clearing the
+              chat alone leaves submitted reports available. Audit logs keep a
+              record of access and deletion without your answers.
             </p>
           </div>
           <button

@@ -6,21 +6,29 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.api.doctor import DoctorAccess
+from app.api.auth import router as auth_router
 from app.api.doctor import router as doctor_router
 from app.api.routes import router
 from app.core.config import Settings
+from app.core.encryption import RecordCipher, RecordIntegrityError
+from app.core.security import Security
+from app.db.engine import make_engine
+from app.db.models import Base
 from app.providers.extraction import Extractor, OllamaExtractor, RulesOnly
+from app.services.queue import ReportQueue
 from app.services.sessions import SessionError, Sessions
 
 
-async def expire_visits(sessions: Sessions, doctor: DoctorAccess) -> None:
+async def expire_visits(sessions: Sessions) -> None:
     while True:
         await asyncio.sleep(30)
         sessions.cleanup()
-        sessions.reports.cleanup()
-        doctor.cleanup()
+        sessions.security.cleanup()
+        with suppress(SQLAlchemyError):
+            await sessions.reports.cleanup()
 
 
 def create_app(settings: Settings | None = None, extractor: Extractor | None = None) -> FastAPI:
@@ -38,17 +46,33 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
                 if config.provider == "ollama"
                 else RulesOnly()
             )
-            store = Sessions(provider, config.session_ttl_seconds, config.max_sessions)
-            app.state.sessions = store
-            app.state.doctor = DoctorAccess(config.doctor_password)
-            app.state.settings = config
-            cleaner = asyncio.create_task(expire_visits(store, app.state.doctor))
+            engine = make_engine(config)
             try:
-                yield
+                if config.in_memory:
+                    async with engine.begin() as connection:
+                        await connection.run_sync(Base.metadata.create_all)
+                factory = async_sessionmaker(engine, expire_on_commit=False)
+                security = Security(config)
+                async with factory.begin() as db:
+                    await security.seed(db)
+                queue = ReportQueue(factory, RecordCipher(config))
+                store = Sessions(
+                    provider, config.session_ttl_seconds, config.max_sessions, security, queue
+                )
+                app.state.sessions = store
+                app.state.db = factory
+                app.state.security = security
+                app.state.pdf_limit = asyncio.Semaphore(2)
+                app.state.settings = config
+                cleaner = asyncio.create_task(expire_visits(store))
+                try:
+                    yield
+                finally:
+                    cleaner.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await cleaner
             finally:
-                cleaner.cancel()
-                with suppress(asyncio.CancelledError):
-                    await cleaner
+                await engine.dispose()
 
     app = FastAPI(title="Neurology OPD", version="0.1.0", lifespan=lifespan)
 
@@ -60,6 +84,13 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+    @app.exception_handler(SQLAlchemyError)
+    @app.exception_handler(RecordIntegrityError)
+    async def storage_error(request: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(
+            {"detail": "Record unavailable. Please contact staff."}, status_code=503
+        )
 
     @app.exception_handler(SessionError)
     async def session_error(request: Request, exc: SessionError) -> JSONResponse:
@@ -74,9 +105,14 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "provider": config.provider, "storage": "memory"}
+        return {
+            "status": "ok",
+            "provider": config.provider,
+            "storage": "memory" if config.in_memory else "postgresql",
+        }
 
     app.include_router(router)
+    app.include_router(auth_router)
     app.include_router(doctor_router)
     return app
 

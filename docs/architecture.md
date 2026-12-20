@@ -2,7 +2,7 @@
 
 ## Session lifecycle
 
-The React kiosk requests a new visit only after explicit consent. The server records consent time, issues an opaque random token and indexes the visit by the token digest. The browser keeps the token in component memory. Use a bearer header on all visit operations. The API accepts no patient identifier in the URL.
+The React kiosk requests a new visit only after explicit consent. The server records consent time, issues a visit-scoped JWT and indexes the visit by the token digest. The browser keeps the token in component memory. Use a bearer header on all visit operations. The API accepts no patient identifier in the URL.
 
 | Operation | Endpoint | Contract |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ The React kiosk requests a new visit only after explicit consent. The server rec
 | Respond | POST `/api/v1/turns` | UUID turn ID and 1–1,000 characters of text |
 | Rate | POST `/api/v1/feedback` | Rating 1–5, optional comment of up to 500 characters |
 | Clear | DELETE `/api/v1/sessions` | Immediately invalidate the bearer and discard its visit |
+| Withdraw | DELETE `/api/v1/consent` | Delete the active consent, report and feedback, then invalidate the bearer |
 | Live text | WebSocket `/api/v1/live` | First frame `{"type":"authenticate","token":"…"}`, wait for ready, then send the same JSON as the HTTP turns |
 | Health | GET `/api/health` | Process liveness and selected configuration. Model availability is independent. |
 
@@ -29,7 +30,7 @@ The vocabulary and feature rules handle recognized input without waiting for inf
 
 The Ollama adapter requests structured JSON, checks that each supporting phrase exists in the input and restricts labels to recognized symptoms. Only the patient can accept a suggested label. Raw generated prose is never displayed or executed. A malformed response gets one retry within a shared time budget. Unavailable models, timeouts and invalid replies lead to a clarification prompt. `OPD_PROVIDER=rules` disables inference entirely.
 
-The service has no durable storage, clinical authentication, cross-device recovery or healthcare compliance designation at this phase. The development port should stay local. Do not share the container network or expose the API externally.
+The development port should stay local. Do not share the container network or expose the API externally.
 
 ## Report lifecycle
 
@@ -39,11 +40,11 @@ The doctor dashboard reads summary metadata and fetches the details for one sele
 
 | Endpoint | Action |
 | --- | --- |
-| POST `/api/v1/auth/login` | Verify local demo doctor credentials and issue a 15-minute, memory-only session |
+| POST `/api/v1/auth/login` | Verify local team credentials and issue a 15-minute, memory-only session |
 | GET `/api/v1/reports` | Read the queue, urgent and unreviewed first |
 | GET `/api/v1/reports/{id}` | Read a single report |
 | POST `/api/v1/reports/{id}/review` | Record the first review timestamp |
 | GET `/api/v1/reports/{id}/pdf` | Download an A4 PDF |
-| POST `/api/v1/auth/logout` | Revoke the doctor token |
+| POST `/api/v1/auth/logout` | Revoke a token |
 
-The demo queue expires reports after one hour or on restart. At 256 entries it removes the oldest snapshot first. It is separate from the kiosk token. Ending the chat clears the chat and its feedback, while the submitted report remains available to the demo doctor. Only synthetic data belongs here.
+See [security and compliance](security.md) for retention and data boundaries. Alembic manages the PostgreSQL schema. Operations routes under `/api/v1/operations` expose aggregate `GET /usage` to staff and administrators. Only administrators can inspect `GET /audit` or erase a record with `DELETE /reports/{id}`.

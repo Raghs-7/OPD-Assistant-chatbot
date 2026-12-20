@@ -7,7 +7,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { Report, Reports } from "./api";
-import { timestamp } from "./timestamps";
+import { timestamp } from "../team/timestamps";
 
 const missing = <span className="missing">Not recorded</span>;
 

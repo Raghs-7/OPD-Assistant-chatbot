@@ -7,7 +7,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { Reports, Summary } from "./api";
-import { timestamp } from "./timestamps";
+import { timestamp } from "../team/timestamps";
 import { ReportDetail } from "./ReportDetail";
 
 function priority(entry: Summary) {

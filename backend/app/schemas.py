@@ -36,4 +36,4 @@ class Feedback(Input):
 
 class SocketAuth(Input):
     type: Literal["authenticate"]
-    token: str = Field(min_length=1, max_length=128)
+    token: str = Field(min_length=1, max_length=1024)

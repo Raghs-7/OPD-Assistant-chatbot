@@ -5,14 +5,14 @@ cd "$(dirname "$0")/.."
 umask 077
 if [ ! -e .env ]; then
     set -C
-    grep -vE '^(POSTGRES_PASSWORD|OPD_DOCTOR_PASSWORD)=' .env.example > .env
+    grep -vE '^(POSTGRES_PASSWORD|OPD_DOCTOR_PASSWORD|OPD_STAFF_PASSWORD|OPD_ADMIN_PASSWORD|OPD_DATA_KEY|OPD_JWT_SECRET)=' .env.example > .env
 fi
-for name in POSTGRES_PASSWORD OPD_DOCTOR_PASSWORD; do
+for name in POSTGRES_PASSWORD OPD_DOCTOR_PASSWORD OPD_STAFF_PASSWORD OPD_ADMIN_PASSWORD OPD_DATA_KEY OPD_JWT_SECRET; do
     if ! grep -q "^${name}=." .env; then
-        secret=$(openssl rand -hex 24)
+        secret=$(openssl rand -hex 32)
         sed -i "/^${name}=$/d" .env
         printf '\n%s=%s\n' "$name" "$secret" >> .env
     fi
 done
 chmod 600 .env
-echo 'Local .env is ready. The demo account is doctor. See OPD_DOCTOR_PASSWORD in .env.'
+echo 'Local .env is ready. See the private .env for doctor, staff and admin passwords.'

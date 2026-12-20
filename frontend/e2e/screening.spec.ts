@@ -75,4 +75,9 @@ test("urgent guidance interrupts intake on mobile", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
+  await page.getByRole("button", { name: "Withdraw consent" }).click();
+  await page.getByRole("button", { name: "Withdraw and delete" }).click();
+  await expect(page.getByRole("status")).toContainText("Consent withdrawn");
+  await expect(page.getByRole("log")).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
 });

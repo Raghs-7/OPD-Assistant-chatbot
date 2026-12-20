@@ -1,8 +1,4 @@
-export type Access = {
-  access_token: string;
-  expires_in: number;
-  role: string;
-};
+import type { Client } from "../../api/team";
 
 export type Summary = {
   id: string;
@@ -29,62 +25,11 @@ export type Report = Summary & {
   urgent_reason: string | null;
 };
 
-export class RequestError extends Error {
-  constructor(readonly status: number) {
-    super("Unable to complete request.");
-  }
-}
-
-async function request(path: string, options: RequestInit = {}) {
-  const result = await fetch("/api/v1/" + path, {
-    cache: "no-store",
-    redirect: "error",
-    ...options,
-    signal: AbortSignal.any([
-      AbortSignal.timeout(20_000),
-      ...(options.signal ? [options.signal] : []),
-    ]),
-  });
-  if (!result.ok) throw new RequestError(result.status);
-  return result;
-}
-
-export async function login(
-  username: string,
-  password: string,
-): Promise<Access> {
-  const response = await request("auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
-  return response.json();
-}
-
-export function logout(token: string) {
-  return request("auth/logout", {
-    headers: { Authorization: "Bearer " + token },
-    method: "POST",
-    keepalive: true,
-  });
-}
-
-export function reports(token: string, onExpired: () => void) {
-  async function load(path: string, options: RequestInit) {
-    try {
-      return await request("reports" + path, {
-        ...options,
-        headers: { Authorization: "Bearer " + token },
-      });
-    } catch (error) {
-      if (error instanceof RequestError && error.status === 401) onExpired();
-      throw error;
-    }
-  }
-  const route = (id: string) => "/" + encodeURIComponent(id);
+export function reports(load: Client) {
+  const route = (id: string) => "reports/" + encodeURIComponent(id);
   return {
     async list(signal: AbortSignal): Promise<Summary[]> {
-      return (await load("", { signal })).json();
+      return (await load("reports", { signal })).json();
     },
     async get(id: string, signal: AbortSignal): Promise<Report> {
       return (await load(route(id), { signal })).json();

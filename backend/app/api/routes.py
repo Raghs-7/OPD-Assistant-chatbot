@@ -2,7 +2,7 @@ import asyncio
 from typing import Annotated, cast
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 
@@ -32,12 +32,17 @@ type Token = Annotated[str, Depends(bearer)]
 
 @router.post("/sessions", status_code=201)
 async def start(body: Consent, store: Store) -> SessionCreated:
-    return store.start(body.consent)
+    return await store.start(body.consent)
 
 
 @router.delete("/sessions", status_code=204)
 async def end(store: Store, token: Token) -> None:
-    store.end(token)
+    await store.end(token)
+
+
+@router.delete("/consent", status_code=204)
+async def withdraw(store: Store, token: Token) -> None:
+    await store.end(token, withdraw=True)
 
 
 @router.post("/turns")
@@ -47,7 +52,7 @@ async def turn(body: Turn, store: Store, token: Token) -> Response:
 
 @router.post("/feedback", status_code=204)
 async def feedback(body: Feedback, store: Store, token: Token) -> None:
-    store.feedback(token, body)
+    await store.feedback(token, body)
 
 
 @router.websocket("/live")
@@ -75,5 +80,5 @@ async def live(ws: WebSocket) -> None:
                 return
     except WebSocketDisconnect:
         return
-    except (TimeoutError, SessionError, ValidationError, KeyError):
+    except (TimeoutError, HTTPException, SessionError, ValidationError, KeyError):
         await ws.close(code=1008)

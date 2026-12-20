@@ -55,7 +55,10 @@ export function Screening({ session, onClear }: Props) {
   const [draft, setDraft] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState("");
-  const [modal, setModal] = useState<"end" | "feedback" | null>(null);
+  const [modal, setModal] = useState<"end" | "feedback" | "withdraw" | null>(
+    null,
+  );
+  const [withdrawError, setWithdrawError] = useState(false);
   const [rated, setRated] = useState(false);
   const [closing, setClosing] = useState(false);
   const log = useRef<HTMLDivElement>(null);
@@ -107,8 +110,29 @@ export function Screening({ session, onClear }: Props) {
       onClear(
         e instanceof ApiError && e.status === 401
           ? ""
-          : "This screen has been cleared. We couldn’t confirm deletion on the server. Inactive sessions expire automatically.",
+          : "This screen has been cleared. We couldn’t confirm that the session ended on the server. Inactive sessions expire automatically.",
       );
+    }
+  }
+
+  async function withdraw() {
+    if (closing) return;
+    setClosing(true);
+    setWithdrawError(false);
+    try {
+      await screening.withdraw(token);
+      onClear(
+        "Consent withdrawn. Your screening and feedback have been deleted.",
+      );
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onClear(
+          "Your session ended. We couldn’t confirm deletion. Please contact staff.",
+        );
+      } else {
+        setWithdrawError(true);
+        setClosing(false);
+      }
     }
   }
 
@@ -175,7 +199,13 @@ export function Screening({ session, onClear }: Props) {
               </button>
             ))}
           {!done && (
-            <button className="text-btn exit" onClick={() => setModal("end")}>
+            <button
+              className="text-btn exit"
+              onClick={() => {
+                setWithdrawError(false);
+                setModal("end");
+              }}
+            >
               <LogOut size={18} /> End chat
             </button>
           )}
@@ -243,9 +273,21 @@ export function Screening({ session, onClear }: Props) {
           </div>
         )}
         {done ? (
-          <button className="primary w-full" disabled={closing} onClick={end}>
-            Finish and clear chat
-          </button>
+          <div className="flex flex-col gap-1 sm:flex-row-reverse sm:gap-4">
+            <button className="primary flex-1" disabled={closing} onClick={end}>
+              Finish and clear chat
+            </button>
+            <button
+              className="text-btn"
+              disabled={closing}
+              onClick={() => {
+                setWithdrawError(false);
+                setModal("withdraw");
+              }}
+            >
+              Withdraw consent
+            </button>
+          </div>
         ) : (
           <>
             {!answer && prompt.choices.length > 0 && (
@@ -292,18 +334,37 @@ export function Screening({ session, onClear }: Props) {
           </>
         )}
       </div>
-      {modal === "end" && (
-        <Modal title="End this screening?" onClose={() => setModal(null)}>
+      {(modal === "end" || modal === "withdraw") && (
+        <Modal
+          title={modal === "end" ? "End this screening?" : "Withdraw consent?"}
+          onClose={() => {
+            if (!closing) setModal(null);
+          }}
+        >
           <p className="muted">
-            This will clear your chat and answers. You’ll need to start again if
-            you return.
+            {modal === "end"
+              ? "This withdraws your consent and clears your screening and feedback. You’ll need to start again if you return."
+              : "This deletes your screening, report and feedback from the demo and clears your chat. Access logs and any previously downloaded copies remain."}
           </p>
+          {withdrawError && (
+            <p className="error mt-3" role="alert">
+              We couldn’t confirm deletion. Please retry or contact staff.
+            </p>
+          )}
           <div className="dialog-actions">
-            <button className="secondary" onClick={() => setModal(null)}>
-              Keep chatting
+            <button
+              className="secondary"
+              disabled={closing}
+              onClick={() => setModal(null)}
+            >
+              {modal === "end" ? "Keep chatting" : "Cancel"}
             </button>
-            <button className="primary" onClick={end} disabled={closing}>
-              End and clear
+            <button className="primary" disabled={closing} onClick={withdraw}>
+              {closing
+                ? "Deleting…"
+                : modal === "end"
+                  ? "End and clear"
+                  : "Withdraw and delete"}
             </button>
           </div>
         </Modal>

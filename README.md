@@ -14,7 +14,7 @@ docker compose up --build --wait
 python3 scripts/smoke.py
 ```
 
-Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with random passwords for the database and demo doctor. It preserves existing nonempty values. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
+Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with random passwords for the database and three demo accounts, plus independent signing and encryption keys. It preserves existing nonempty values. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
 
 Common symptoms work immediately. To enable local assistance for unfamiliar phrases, download the [Llama 3.2 3B weights](https://ollama.com/library/llama3.2:3b) once after reviewing the model license.
 
@@ -28,7 +28,7 @@ For a smaller download or a machine without enough memory for the model, start o
 OPD_PROVIDER=rules docker compose up --build --wait backend frontend postgres
 ```
 
-Use `docker compose down` to stop the services. Model files and the database volume survive this command. This demo keeps visits and feedback in memory for the session. Confirmed and urgent reports survive kiosk clearing for up to one hour or until API restart, whichever comes first. PostgreSQL runs for the upcoming persistence phase and receives no patient records.
+Use `docker compose down` to stop the services. Model files and the database volume survive this command. PostgreSQL stores encrypted reports and feedback comments. Reports expire 24 hours after consent. The active chat and sign-in sessions end on API restart. For role boundaries, deletion and key handling, see [security and compliance](docs/security.md).
 
 ## Try a screening
 
@@ -42,7 +42,7 @@ Use `docker compose down` to stop the services. Model files and the database vol
 
 Open [Doctor sign-in](http://localhost:8080/doctor) in a separate tab. Use the username `doctor` and the generated `OPD_DOCTOR_PASSWORD` from your private `.env`. After a screening, select **Refresh queue**. Urgent, unreviewed visits come first. Select a patient to inspect the confirmed facts, download the PDF, or mark the visit reviewed. A report with an interruption shows the original warning phrase. Unknown values remain unrecorded.
 
-**Sign out** after the demo. Downloaded PDFs stay on your device when the session clears. The temporary demo credential grants visibility into every fictional visit on this instance. Keep it local.
+**Sign out** after the demo. Downloaded PDFs stay on your device when the session clears. Open [Staff and admin](http://localhost:8080/staff) as `staff` with `OPD_STAFF_PASSWORD` for usage and feedback statistics. Sign in as `admin` with `OPD_ADMIN_PASSWORD` to inspect audit events or delete a fictional report by ID. These passwords bootstrap accounts on first startup.
 
 ## Architecture
 
@@ -59,13 +59,13 @@ flowchart LR
     Validate --> Confirm[Patient confirmation]
     Confirm --> Engine
     Engine --> Review[Review and correct]
-    Review -->|Confirmed| Queue[Report snapshots]
+    Review -->|Confirmed| Queue[Encrypted PostgreSQL records]
     Stop -->|Urgent| Queue
     Queue --> Doctor[Authenticated doctor dashboard]
     Doctor --> PDF[In-memory PDF]
 ```
 
-The user interface uses HTTP. Live text clients can also connect to `/api/v1/live`. See [session lifecycle, provider boundaries and safety](docs/architecture.md). The old CLI, notebooks and prompt files have been retired from the active tree. The public Git history still requires separate credential remediation. Never reuse a historical credential.
+The user interface uses HTTP. Live text clients can also connect to `/api/v1/live`. See [session lifecycle, provider boundaries and safety](docs/architecture.md). See the [legacy audit](docs/legacy-audit.md) for the retired CLI, notebooks and prompt files. The public Git history still requires separate credential remediation. Never reuse a historical credential.
 
 ## Local development
 
@@ -83,7 +83,7 @@ npm ci
 npm run dev
 ```
 
-The development server proxies `/api` to port 8000. Direct API documentation is available at [localhost:8000/docs](http://localhost:8000/docs). Use one API worker while visits are in memory. To use a native Ollama instance, omit `OPD_PROVIDER=rules`. The default local endpoint is `http://localhost:11434`. Keep model traffic on trusted local infrastructure.
+The development server proxies `/api` to port 8000. Direct API documentation is available at [localhost:8000/docs](http://localhost:8000/docs). Use one API worker. Without OPD_DATABASE_URL, local development uses transient SQLite. Compose applies Alembic migrations automatically to PostgreSQL. To use a native Ollama instance, omit `OPD_PROVIDER=rules`. The default local endpoint is `http://localhost:11434`. Keep model traffic on trusted local infrastructure.
 
 ## Checks
 
@@ -92,8 +92,10 @@ The development server proxies `/api` to port 8000. Direct API documentation is 
 (cd frontend && npm ci && npm run lint && npm run format:check && npm test && npm run build)
 # Start the Compose stack before running the browser tests.
 export OPD_DOCTOR_PASSWORD=$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)
+export OPD_STAFF_PASSWORD=$(sed -n 's/^OPD_STAFF_PASSWORD=//p' .env)
+export OPD_ADMIN_PASSWORD=$(sed -n 's/^OPD_ADMIN_PASSWORD=//p' .env)
 (cd frontend && npx playwright install chromium && npm run test:e2e)
-unset OPD_DOCTOR_PASSWORD
+unset OPD_DOCTOR_PASSWORD OPD_STAFF_PASSWORD OPD_ADMIN_PASSWORD
 ```
 
 Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. The GitHub Actions workflow runs the same checks on synthetic data without downloading model weights.
@@ -106,7 +108,7 @@ See the [text evaluation](docs/evaluation.md) for a reproducible synthetic basel
 | --- | --- | --- |
 | 1 | English text screening, corrections, safety, feedback and local model adapter | Implemented |
 | 2 | Structured reports, doctor dashboard and PDF | Implemented |
-| 3 | Encrypted persistence, roles, consent records and audit trail | Planned |
+| 3 | Encrypted persistence, roles, consent records and audit trail | Implemented |
 | 4 | Hindi and English dialogue with language switching | Planned |
 | 5 | Local speech input, output and recognition recovery | Planned |
 | 6 | Reception, notifications, analytics and integrated evaluation | Planned |

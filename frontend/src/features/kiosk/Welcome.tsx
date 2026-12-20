@@ -80,9 +80,10 @@ export function Welcome({
                 aria-describedby={error ? "start-error" : undefined}
               />
               <span>
-                I agree to screening and to sharing a completed or urgent report
-                with the demo doctor for up to an hour. I’ll use{" "}
-                <strong>fictional details only</strong>.
+                I’ll use <strong>fictional details only</strong>. I agree to
+                screening, sharing my completed or urgent report with the
+                assigned doctor and storing my report and feedback for up to 24
+                hours.
               </span>
             </label>
             {error && (
@@ -103,8 +104,8 @@ export function Welcome({
             </button>
           </form>
           <p className="privacy">
-            <LockKeyhole size={16} /> You can end and clear the chat at any
-            time.
+            <LockKeyhole size={16} /> You can withdraw consent before clearing
+            the chat.
           </p>
         </div>
       </section>

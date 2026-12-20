@@ -20,7 +20,15 @@ export function Modal({
   }, []);
 
   return (
-    <dialog ref={ref} aria-labelledby={label} onCancel={onClose}>
+    <dialog
+      ref={ref}
+      aria-labelledby={label}
+      onCancel={(event) => {
+        // Keep the dialog mounted while a destructive action is pending.
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 id={label} className="text-xl font-bold tracking-tight">
           {title}

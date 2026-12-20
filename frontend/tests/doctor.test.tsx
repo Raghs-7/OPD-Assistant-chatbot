@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { Doctor } from "../src/features/doctor/Doctor";
+import { Portal } from "../src/features/team/Portal";
 import type { Report } from "../src/features/doctor/api";
 
 const fetcher = vi.fn<typeof fetch>();
@@ -55,7 +55,7 @@ const alert: Report = {
 beforeEach(() => {
   fetcher.mockReset();
   vi.stubGlobal("fetch", fetcher);
-  render(<Doctor />);
+  render(<Portal area="doctor" />);
 });
 
 async function signIn() {

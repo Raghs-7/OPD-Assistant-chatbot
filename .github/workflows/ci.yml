@@ -62,6 +62,10 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           export OPD_DOCTOR_PASSWORD=$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' ../.env)
+          export OPD_ADMIN_PASSWORD=$(sed -n 's/^OPD_ADMIN_PASSWORD=//p' ../.env)
+          export OPD_STAFF_PASSWORD=$(sed -n 's/^OPD_STAFF_PASSWORD=//p' ../.env)
           npm run test:e2e
+      - run: docker compose exec -T backend .venv/bin/alembic check
+      - run: docker compose exec -T postgres psql -U neurocare -v ON_ERROR_STOP=1 < scripts/verify-storage.sql
       - if: always()
         run: docker compose down -v

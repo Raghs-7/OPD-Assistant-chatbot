@@ -15,7 +15,17 @@ services:
 
   backend:
     build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      OPD_DATABASE_URL: postgresql+psycopg://neurocare:${POSTGRES_PASSWORD:?Run ./scripts/setup-env.sh first}@postgres:5432/neurocare
+      OPD_STAFF_PASSWORD: ${OPD_STAFF_PASSWORD:?Run ./scripts/setup-env.sh first}
+      OPD_ADMIN_PASSWORD: ${OPD_ADMIN_PASSWORD:?Run ./scripts/setup-env.sh first}
+      OPD_DATA_KEY: ${OPD_DATA_KEY:?Run ./scripts/setup-env.sh first}
+      OPD_KEY_ID: ${OPD_KEY_ID:-v1}
+      OPD_PREVIOUS_KEYS:
+      OPD_JWT_SECRET: ${OPD_JWT_SECRET:?Run ./scripts/setup-env.sh first}
       OPD_PROVIDER: ${OPD_PROVIDER:-ollama}
       OPD_DOCTOR_PASSWORD: ${OPD_DOCTOR_PASSWORD:?Run ./scripts/setup-env.sh first}
       OPD_OLLAMA_URL: http://ollama:11434

@@ -5,15 +5,33 @@ import {
   useMemo,
   type FormEvent,
 } from "react";
-import { ArrowRight, ChevronLeft, LogOut, Stethoscope } from "lucide-react";
-import { login, logout, reports, RequestError, type Access } from "./api";
-import { Dashboard } from "./Dashboard";
-import "./doctor.css";
+import {
+  ArrowRight,
+  ChevronLeft,
+  LogOut,
+  Stethoscope,
+  PanelsTopLeft,
+} from "lucide-react";
+import {
+  login,
+  logout,
+  authorized,
+  RequestError,
+  type Access,
+} from "../../api/team";
+import { reports } from "../doctor/api";
+import { Operations } from "../staff/Operations";
+import { Dashboard } from "../doctor/Dashboard";
+import "../doctor/doctor.css";
+
+type Area = "doctor" | "staff";
 
 function SignIn({
+  area,
   onLogin,
   notice,
 }: {
+  area: Area;
   onLogin: (user: Access) => void;
   notice: string;
 }) {
@@ -32,17 +50,21 @@ function SignIn({
         String(form.get("username")).trim(),
         String(form.get("password")),
       );
-      if (auth.role !== "doctor") {
+      const allowed = area === "doctor" ? ["doctor"] : ["staff", "admin"];
+      if (!allowed.includes(auth.role)) {
         void logout(auth.access_token).catch(() => {});
-        setError("This account does not have access to the doctor dashboard.");
+        setError("This account does not have access to this dashboard.");
         return;
       }
       onLogin(auth);
     } catch (failure) {
+      const status = failure instanceof RequestError ? failure.status : 0;
       setError(
-        failure instanceof RequestError && [401, 403].includes(failure.status)
-          ? "Check your username and password and try again."
-          : "Unable to sign in. Please try again later.",
+        status === 429
+          ? "Too many sign-in attempts. Please wait a minute and try again."
+          : [401, 403].includes(status)
+            ? "Check your username and password and try again."
+            : "Unable to sign in. Please try again later.",
       );
     } finally {
       setBusy(false);
@@ -51,11 +73,17 @@ function SignIn({
   return (
     <main className="panel doctor-login">
       <div className="login-icon">
-        <Stethoscope size={26} />
+        {area === "doctor" ? (
+          <Stethoscope size={26} />
+        ) : (
+          <PanelsTopLeft size={26} />
+        )}
       </div>
-      <h1>Doctor sign-in</h1>
+      <h1>{area === "doctor" ? "Doctor sign-in" : "Staff sign-in"}</h1>
       <p className="muted">
-        Review patient screenings for Neurology OPD. Use your demo account.
+        {area === "doctor"
+          ? "Review patient screenings for Neurology OPD. Use your demo account."
+          : "View Neurology OPD activity with your staff or administrator demo account."}
       </p>
       <form method="post" onSubmit={submit}>
         <label>
@@ -97,25 +125,44 @@ function SignIn({
   );
 }
 
-export function Doctor() {
-  const [access, setAccess] = useState<Access | null>(null);
-  const [notice, setNotice] = useState("");
+export function Portal({ area }: { area: Area }) {
+  const [{ access, notice }, setSession] = useState<{
+    access: Access | null;
+    notice: string;
+  }>({ access: null, notice: "" });
   const expire = useCallback(() => {
-    setAccess(null);
-    setNotice("Your session has ended. Sign in again to continue.");
-  }, []);
+    // A delayed 401 from a previous user must not sign out the next user.
+    setSession((current) =>
+      current.access === access
+        ? {
+            access: null,
+            notice: "Your session has ended. Sign in again to continue.",
+          }
+        : current,
+    );
+  }, [access]);
 
   const api = useMemo(
-    () => access && reports(access.access_token, expire),
+    () => access && authorized(access.access_token, expire),
     [access, expire],
+  );
+  const clinical = useMemo(
+    () => api && area === "doctor" && reports(api),
+    [api, area],
   );
   const signOut = useCallback(() => {
     if (!access) return;
-    setAccess(null);
-    setNotice("You’ve signed out.");
+    const cleared = { access: null, notice: "You’ve signed out." };
+    setSession(cleared);
     void logout(access.access_token).catch(() => {
-      setNotice(
-        "This screen has been cleared. We couldn’t confirm sign-out on the server.",
+      setSession((current) =>
+        current === cleared
+          ? {
+              access: null,
+              notice:
+                "This screen has been cleared. We couldn’t confirm sign-out on the server.",
+            }
+          : current,
       );
     });
   }, [access]);
@@ -161,10 +208,16 @@ export function Doctor() {
           </nav>
         </div>
       </header>
-      {api ? (
-        <Dashboard api={api} />
+      {clinical ? (
+        <Dashboard api={clinical} />
+      ) : api && access ? (
+        <Operations api={api} admin={access.role === "admin"} />
       ) : (
-        <SignIn onLogin={setAccess} notice={notice} />
+        <SignIn
+          area={area}
+          onLogin={(user) => setSession({ access: user, notice: "" })}
+          notice={notice}
+        />
       )}
     </div>
   );

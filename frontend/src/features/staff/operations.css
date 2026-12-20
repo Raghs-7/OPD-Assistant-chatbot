@@ -1,0 +1,191 @@
+.operations .panel {
+  padding: var(--panel-padding);
+}
+.operations h2 {
+  font-size: 1.22rem;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.metrics dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-muted);
+  font-weight: 580;
+}
+.metrics dt svg {
+  color: var(--color-brand);
+}
+.metrics dd {
+  font-size: 2.25rem;
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  margin-top: 10px;
+}
+.audit,
+.delete-report {
+  margin-top: 24px;
+}
+.audit-scroll {
+  max-height: 500px;
+  overflow: auto;
+  margin-top: 14px;
+}
+.audit table {
+  width: 100%;
+  text-align: left;
+  table-layout: fixed;
+  font-size: 0.9rem;
+}
+.audit th,
+.audit td {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.audit th {
+  position: sticky;
+  top: 0;
+  background: #eff4fc;
+  color: #445b80;
+  font-size: 0.85rem;
+}
+.audit th:nth-child(2),
+.audit th:nth-child(4) {
+  width: 26%;
+}
+.audit th:last-child {
+  width: 11%;
+}
+.audit strong[data-outcome] {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 16px;
+  text-transform: capitalize;
+  font-size: 0.8rem;
+}
+.audit strong[data-outcome="success"] {
+  background: #def6ed;
+  color: var(--reviewed);
+}
+.audit strong[data-outcome="denied"] {
+  background: #fdebec;
+  color: var(--urgent);
+}
+.audit tr {
+  border-bottom: 1px solid var(--color-line);
+}
+.audit code {
+  display: block;
+  font-size: 0.785rem;
+  user-select: all;
+  color: var(--color-muted);
+}
+.audit td span {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+.delete-report form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-top: 16px;
+}
+.delete-report label {
+  width: min(465px, 100%);
+  font-size: 0.935rem;
+  font-weight: 650;
+}
+.delete-report input {
+  display: block;
+  border-radius: 10px;
+  border: 1px solid #b6c6df;
+  width: 100%;
+  padding: 9px 12px;
+  line-height: 24px;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 450;
+}
+.delete-report button[type="submit"] {
+  background: #fdebec;
+  color: #9e2b2b;
+}
+.delete-report button[type="submit"]:enabled:hover {
+  background: #ffdcdf;
+}
+@media (max-width: 970px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .audit table,
+  .audit tbody,
+  .audit tr,
+  .audit td {
+    display: block;
+  }
+  .audit thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .audit td {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    padding: 4px 0;
+  }
+  .audit td:before {
+    content: attr(data-label);
+    color: var(--color-muted);
+  }
+  .audit td code {
+    grid-column: 2;
+  }
+  .audit tr {
+    padding: 10px 0;
+  }
+  .delete-report form {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  .metrics {
+    gap: 10px;
+  }
+  .metrics .panel {
+    padding: 15px;
+  }
+  .metrics dt {
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+  .metrics dd {
+    font-size: 1.75rem;
+  }
+  .audit,
+  .delete-report {
+    margin-top: 14px;
+  }
+  .audit-scroll {
+    max-height: 54dvh;
+  }
+}
+@media (max-width: 390px) {
+  .metrics dt svg {
+    display: none;
+  }
+}
+@media print {
+  .operations {
+    display: none;
+  }
+}
