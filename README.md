@@ -1,93 +1,98 @@
-# CHABOT
+# NeuroCare · Neurology OPD
 
-## Desription / objective 
-The objective of this project is to design, develop, and deploy an AI-powered chatbot capable of
-engaging in speech-based conversations with patients in the neurology department. The
-chatbot will assist by:
-1. Patient Screening: Asking preliminary health-related questions to collect key
-information about symptoms, history, and concerns before their consultation.
-2. Report Generation: Preparing a summary report for doctors to streamline patient
-assessments.
-3. Reception Assistance: Acting as a virtual receptionist to provide directions,
-appointment confirmations, and general information about hospital services.
-4. Multilingual Communication: Communicating in the patient’s preferred language to
-ensure inclusivity and ease of interaction for individuals from diverse linguistic
-backgrounds.
+A pre-visit screening kiosk for a neurology outpatient department. Patients describe their symptoms in English, answer follow-up questions for each symptom and review their answers. The kiosk can collect feedback and interrupt screening for urgent warning signs.
 
-## Installation Requirements
+**Use fictional details only.** This is an unvalidated demonstration. It cannot diagnose, prescribe, contact a clinician or dispatch help. Seek immediate medical care in an emergency.
 
-  Download ollama-lamma3.2
+## Quick start
 
-  #For ubuntu users:
-      open your terminal
-      
-      curl -fsSL https://ollama.com/install.sh | sh  
-  ![image](https://github.com/user-attachments/assets/5333c1e2-b269-4e99-bab3-8ce515e538ab)
-      
-      ollama serve 
-  # this will start the background server which is nessecary to run the model 
-      
-      ollama pull llama3.2
-  ![image](https://github.com/user-attachments/assets/e60550e8-43ab-4dca-9a9b-25b37803136a)    
-  #you can check if your llamma is working fine or not 
+Install Docker with Compose v2 or later and OpenSSL. From the repository root, run
 
-      ollama run llama3.2
-  ![image](https://github.com/user-attachments/assets/ff334d8b-2279-47b2-a347-4122c35a19fe)
-  
-  ```
-    pip install -r requirement.txt
-  ```
-
-## command to run the project 
-
-  Copy and paste the following commands into your terminal:
-
-  # Step 1: Clone the repository
-
-    git clone https://github.com/Raghs-7/IIS.git
-  ![image](https://github.com/user-attachments/assets/29ee5e01-84c0-45ba-939a-fc5afab523c1)
-
-
-  # Step 2: setup Your MongodB for the below URL
-
-    https://www.mongodb.com/
-        
-       
-
-  open admin.py, doctor.py and main_patient.py in your text editor 
-
-      line no. 37 on admin.py
-      line no. 22 on doctor.py
-      line no. 25 on main_patient.py
-
-  ![image](https://github.com/user-attachments/assets/79a35575-fac2-45a0-8fd7-a8bef97f8c9d)
-        
-    
-    
-  # Step 3: Run the main script
-    
-    python main_patient.py
-  ![image](https://github.com/user-attachments/assets/4df35d37-8f35-4148-aaab-aeb9790d6d02)
-
-
-
-## 4. File Structure
-
+```sh
+./scripts/setup-env.sh
+docker compose up --build --wait
+python3 scripts/smoke.py
 ```
-CHATBOT/
-│
-├── README.md                    # Project overview and setup instructions
-├── requirement.txt              # list of dependencies
-├── Module1.ipynb                # rule based symptoms and key feature's extraction
-├── symptom.csv                  # data-base for llama3.2
-├── admin.py                     # Mongodb admin 
-├── doctor.py                    # Mongodb for doctor's
-├── example.txt                  # example1 to train the output of llama3.2 
-├── example1.txt                 # example2 to train the output of llama3.2
-├── example2.txt                 # example3 to train the output of llama3.2
-├── mail3.py                     # feature to mail report on patient or doctor's gmail
-├── main_patient.py              # main script
-├── neurological_symptoms.csv    # data-base for llama3.2
-├── symptoms.py                  # symptoms and key feature's extraction with LLM integration
-├── user_experience.py           # autonomous whatsapp message to patient 
+
+Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with a random database password. It leaves existing settings untouched. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
+
+Common symptoms work immediately. To enable local assistance for unfamiliar phrases, download the [Llama 3.2 3B weights](https://ollama.com/library/llama3.2:3b) once after reviewing the model license.
+
+```sh
+docker compose exec ollama ollama pull llama3.2:3b
 ```
+
+For a smaller download or a machine without enough memory for the model, start only the text application and database.
+
+```sh
+OPD_PROVIDER=rules docker compose up --build --wait frontend postgres
+```
+
+Use `docker compose down` to stop the services. Model files and the database volume survive this command. Phase 1 keeps all screening data and ratings in process memory only. They disappear on session deletion, expiry or API restart. PostgreSQL runs for the upcoming persistence phase and receives no patient records.
+
+## Try a screening
+
+1. Accept the demo consent and select **Start screening**.
+2. Enter “I have been having frequent headaches and dizziness.” Verify the four frequency options. Type “3 times per week”, then select 7 for the headache severity.
+3. Enter “three days” and add a note. Answer separately for dizziness. Enter Ravi as the name, age 35, or use **Skip** for optional details.
+4. At review, type “Actually my headache is a five”. Verify the new value and the unchanged dizziness details. Select **Confirm**, then **Finish and clear chat**.
+5. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React kiosk] --> Proxy[NGINX]
+    Proxy --> API[FastAPI REST and WebSocket]
+    API --> Safety[Emergency checks]
+    Safety -->|Warning sign| Stop[Immediate guidance]
+    Safety -->|Continue| Engine[Per-visit state machine]
+    Engine --> Rules[English symptom and feature rules]
+    Engine -->|Unrecognized phrase| Local[Local Ollama]
+    Local --> Validate[Pydantic validation]
+    Validate --> Confirm[Patient confirmation]
+    Confirm --> Engine
+    Engine --> Review[Review and correct]
+```
+
+The user interface uses HTTP. Live text clients can also connect to `/api/v1/live`. See [session lifecycle, provider boundaries and safety](docs/architecture.md). The old CLI, notebooks and prompt files have been retired from the active tree. The public Git history still requires separate credential remediation. Never reuse a historical credential.
+
+## Local development
+
+Use Python 3.12, uv, Node 24 and npm. Run the API and Vite in separate terminals.
+
+```sh
+cd backend
+uv sync --locked
+OPD_PROVIDER=rules uv run uvicorn app.main:app --reload --no-access-log
+```
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+The development server proxies `/api` to port 8000. Direct API documentation is available at [localhost:8000/docs](http://localhost:8000/docs). Use one API worker while visits are in memory. To use a native Ollama instance, omit `OPD_PROVIDER=rules`. The default local endpoint is `http://localhost:11434`. Keep model traffic on trusted local infrastructure.
+
+## Checks
+
+```sh
+(cd backend && uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen mypy app && env -u PYTHONPATH uv run --frozen pytest)
+(cd frontend && npm ci && npm run lint && npm run format:check && npm test && npm run build)
+# Start the Compose stack before running the browser tests.
+(cd frontend && npx playwright install chromium && npm run test:e2e)
+```
+
+Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. The GitHub Actions workflow runs the same checks on synthetic data without downloading model weights.
+
+## Roadmap
+
+| Phase | Deliverable | Status |
+| --- | --- | --- |
+| 1 | English text screening, corrections, safety, feedback and local model adapter | Implemented |
+| 2 | Structured reports, doctor dashboard and PDF | Planned |
+| 3 | Encrypted persistence, roles, consent records and audit trail | Planned |
+| 4 | Hindi and English dialogue with language switching | Planned |
+| 5 | Local speech input, output and recognition recovery | Planned |
+| 6 | Reception, notifications, analytics and integrated evaluation | Planned |

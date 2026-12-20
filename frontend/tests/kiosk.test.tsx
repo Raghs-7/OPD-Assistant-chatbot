@@ -1,0 +1,219 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { Kiosk } from "../src/features/kiosk/Kiosk";
+import { type Prompt } from "../src/api/screening";
+
+const api = vi.fn<typeof fetch>();
+const token = "demo-session";
+const button = (name: string) => screen.getByRole("button", { name });
+const input = () => screen.getByRole("textbox", { name: "Your answer" });
+function prompt(
+  text: string,
+  field = "symptoms",
+  choices: string[] = [],
+): Prompt {
+  return {
+    text,
+    field,
+    choices,
+    complete: field === "complete",
+    urgent: false,
+  };
+}
+const start = () =>
+  Response.json(
+    {
+      token,
+      session_ttl_seconds: 120,
+      prompt: prompt("What are your symptoms?"),
+    },
+    { status: 201 },
+  );
+const noContent = () => new Response(null, { status: 204 });
+
+beforeEach(() => {
+  api.mockReset();
+  vi.stubGlobal("fetch", api);
+  render(<Kiosk />);
+});
+
+async function begin() {
+  const user = userEvent.setup();
+  api.mockResolvedValueOnce(start());
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(button("Start screening"));
+  expect(await screen.findByText("What are your symptoms?")).toBeVisible();
+  return user;
+}
+
+test("requires explicit consent before creating a session", async () => {
+  const user = userEvent.setup();
+  await user.click(button("Start screening"));
+  expect(screen.getByRole("alert")).toHaveTextContent("consent");
+  expect(api).not.toHaveBeenCalled();
+  await begin();
+  expect(api).toHaveBeenCalledWith(
+    "/api/v1/sessions",
+    expect.objectContaining({ method: "POST", body: '{"consent":true}' }),
+  );
+  expect(sessionStorage.length + localStorage.length).toEqual(0);
+});
+
+test("Ravi can report symptoms and choose frequency and severity", async () => {
+  const user = await begin();
+  const choices = ["Rarely", "Occasionally", "Frequently", "All the time"];
+  api
+    .mockResolvedValueOnce(
+      Response.json(prompt("How often?", "frequency", choices)),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
+        prompt(
+          "How severe?",
+          "severity",
+          Array.from({ length: 10 }, (_, i) => String(i + 1)),
+        ),
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json(prompt("When did it start?", "duration")),
+    );
+  const symptoms = "I have been having frequent headaches and dizziness.";
+  await user.type(input(), symptoms + "{Enter}");
+  for (const option of choices) expect(button(option)).toBeVisible();
+  await user.click(button("Frequently"));
+  await user.click(button("7"));
+  expect(screen.getByRole("log")).toHaveTextContent("When did it start?");
+  expect(
+    api.mock.calls
+      .slice(1)
+      .map(([, options]) => JSON.parse(String(options?.body)).text),
+  ).toEqual([symptoms, "Frequently", "7"]);
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/turns",
+    expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer " + token }),
+    }),
+  );
+});
+
+test("retry reuses the turn identifier without duplicating a patient's answer", async () => {
+  const user = await begin();
+  api
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(Response.json(prompt("How often?", "frequency")));
+  await user.type(input(), "dizziness");
+  await user.click(button("Send answer"));
+  expect(screen.getByRole("alert")).toHaveTextContent("retry");
+  await user.click(button("Retry"));
+  expect(api.mock.calls[2]?.[1]?.body).toEqual(api.mock.calls[1]?.[1]?.body);
+  expect(JSON.parse(String(api.mock.calls[2]?.[1]?.body)).turn_id).toBeTruthy();
+  expect(screen.getAllByText("dizziness")).toHaveLength(1);
+});
+
+test("urgent advice immediately replaces the input and choices", async () => {
+  const user = await begin();
+  api
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("Seek emergency assistance.", "complete"),
+        urgent: true,
+      }),
+    )
+    .mockResolvedValueOnce(noContent());
+  await user.type(input(), "Worst headache of my life{Enter}");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Seek emergency assistance.",
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await user.click(button("Finish and clear chat"));
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/sessions",
+    expect.objectContaining({ method: "DELETE" }),
+  );
+  expect(screen.queryByRole("log")).toBeNull();
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+});
+
+test("feedback leaves the draft in place and ending requires confirmation", async () => {
+  const user = await begin();
+  api.mockResolvedValueOnce(noContent()).mockResolvedValueOnce(noContent());
+  await user.type(input(), "headache");
+  await user.click(button("Feedback"));
+  expect(button("Submit feedback")).toBeDisabled();
+  await user.click(screen.getByRole("radio", { name: "4 stars" }));
+  await user.type(
+    screen.getByLabelText("Comments (optional)"),
+    "Easy to follow",
+  );
+  await user.click(button("Submit feedback"));
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/feedback",
+    expect.objectContaining({
+      body: '{"rating":4,"comment":"Easy to follow"}',
+    }),
+  );
+  await user.click(button("End chat"));
+  await user.click(button("Keep chatting"));
+  expect(input()).toHaveValue("headache");
+  await user.click(button("End chat"));
+  await user.click(button("End and clear"));
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+});
+
+test("an expired token clears answers from the kiosk", async () => {
+  const user = await begin();
+  api.mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await user.type(input(), "sensitive detail{Enter}");
+  expect(screen.getByRole("status")).toHaveTextContent("expired");
+  expect(document.body.textContent).not.toContain("sensitive detail");
+});
+
+test("page navigation clears the chat and requests server deletion", async () => {
+  await begin();
+  api.mockResolvedValueOnce(noContent());
+  act(() => {
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  expect(api).toHaveBeenLastCalledWith(
+    "/api/v1/sessions",
+    expect.objectContaining({ method: "DELETE", keepalive: true }),
+  );
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+test("idle expiry uses the lifetime supplied by the server, even with help open", async () => {
+  const user = await begin();
+  const now = Date.now();
+  await user.click(button("Help"));
+  api.mockResolvedValueOnce(noContent());
+  vi.spyOn(Date, "now").mockReturnValue(now + 121_000);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("expired");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+test("a late failure from a previous session cannot clear the new visitor’s chat", async () => {
+  const user = await begin();
+  let resolve!: (result: Response) => void;
+  api
+    .mockReturnValueOnce(
+      new Promise<Response>((done) => {
+        resolve = done;
+      }),
+    )
+    .mockResolvedValueOnce(noContent());
+  await user.type(input(), "old visit{Enter}");
+  await user.click(button("End chat"));
+  await user.click(button("End and clear"));
+  const nextUser = await begin();
+  await nextUser.type(input(), "next visit");
+  await act(async () => {
+    resolve(new Response(null, { status: 401 }));
+  });
+  expect(input()).toHaveValue("next visit");
+});

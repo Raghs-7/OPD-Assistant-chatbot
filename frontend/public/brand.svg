@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <rect width="44" height="44" rx="13" fill="#2359df"/>
+  <g stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path id="lobe" d="M22 13a4.8 4.8 0 0 0-9.5-1 5.4 5.4 0 0 0-2.9 8.5c-3 2.7-2 8 2.3 9.1a5.1 5.1 0 0 0 10.1 1Z"/>
+    <path d="M22 13a4.8 4.8 0 0 1 9.5-1 5.4 5.4 0 0 1 2.9 8.5c3 2.7 2 8-2.3 9.1A5.1 5.1 0 0 1 22 30.6Z"/>
+    <path d="M9.6 20.5c2.6 1.3 5.8-.2 6.2-3m-3.9 12.1c0-2 1.7-3.6 3.5-3.6m19-5.5c-2.6 1.3-5.8-.2-6.2-3m3.9 12.1c0-2-1.7-3.6-3.5-3.6M22 21h-2.5m2.5 3.5h2.5"/>
+  </g>
+</svg>
