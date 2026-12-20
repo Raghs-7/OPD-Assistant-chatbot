@@ -14,7 +14,7 @@ docker compose up --build --wait
 python3 scripts/smoke.py
 ```
 
-Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with a random database password. It leaves existing settings untouched. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
+Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with random passwords for the database and demo doctor. It preserves existing nonempty values. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
 
 Common symptoms work immediately. To enable local assistance for unfamiliar phrases, download the [Llama 3.2 3B weights](https://ollama.com/library/llama3.2:3b) once after reviewing the model license.
 
@@ -25,10 +25,10 @@ docker compose exec ollama ollama pull llama3.2:3b
 For a smaller download or a machine without enough memory for the model, start only the text application and database.
 
 ```sh
-OPD_PROVIDER=rules docker compose up --build --wait frontend postgres
+OPD_PROVIDER=rules docker compose up --build --wait backend frontend postgres
 ```
 
-Use `docker compose down` to stop the services. Model files and the database volume survive this command. Phase 1 keeps all screening data and ratings in process memory only. They disappear on session deletion, expiry or API restart. PostgreSQL runs for the upcoming persistence phase and receives no patient records.
+Use `docker compose down` to stop the services. Model files and the database volume survive this command. This demo keeps visits and feedback in memory for the session. Confirmed and urgent reports survive kiosk clearing for up to one hour or until API restart, whichever comes first. PostgreSQL runs for the upcoming persistence phase and receives no patient records.
 
 ## Try a screening
 
@@ -37,6 +37,12 @@ Use `docker compose down` to stop the services. Model files and the database vol
 3. Enter “three days” and add a note. Answer separately for dizziness. Enter Ravi as the name, age 35, or use **Skip** for optional details.
 4. At review, type “Actually my headache is a five”. Verify the new value and the unchanged dizziness details. Select **Confirm**, then **Finish and clear chat**.
 5. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
+
+## Review a report
+
+Open [Doctor sign-in](http://localhost:8080/doctor) in a separate tab. Use the username `doctor` and the generated `OPD_DOCTOR_PASSWORD` from your private `.env`. After a screening, select **Refresh queue**. Urgent, unreviewed visits come first. Select a patient to inspect the confirmed facts, download the PDF, or mark the visit reviewed. A report with an interruption shows the original warning phrase. Unknown values remain unrecorded.
+
+**Sign out** after the demo. Downloaded PDFs stay on your device when the session clears. The temporary demo credential grants visibility into every fictional visit on this instance. Keep it local.
 
 ## Architecture
 
@@ -53,18 +59,22 @@ flowchart LR
     Validate --> Confirm[Patient confirmation]
     Confirm --> Engine
     Engine --> Review[Review and correct]
+    Review -->|Confirmed| Queue[Report snapshots]
+    Stop -->|Urgent| Queue
+    Queue --> Doctor[Authenticated doctor dashboard]
+    Doctor --> PDF[In-memory PDF]
 ```
 
 The user interface uses HTTP. Live text clients can also connect to `/api/v1/live`. See [session lifecycle, provider boundaries and safety](docs/architecture.md). The old CLI, notebooks and prompt files have been retired from the active tree. The public Git history still requires separate credential remediation. Never reuse a historical credential.
 
 ## Local development
 
-Use Python 3.12, uv, Node 24 and npm. Run the API and Vite in separate terminals.
+Use Python 3.12, uv, Node 24 and npm. For PDF rendering, install Pango, HarfBuzz Subset and DejaVu Sans on the host or use the containers. Run `./scripts/setup-env.sh` once. Run the API and Vite in separate terminals.
 
 ```sh
 cd backend
 uv sync --locked
-OPD_PROVIDER=rules uv run uvicorn app.main:app --reload --no-access-log
+uv run --env-file ../.env uvicorn app.main:app --reload --no-access-log
 ```
 
 ```sh
@@ -81,17 +91,21 @@ The development server proxies `/api` to port 8000. Direct API documentation is 
 (cd backend && uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen mypy app && env -u PYTHONPATH uv run --frozen pytest)
 (cd frontend && npm ci && npm run lint && npm run format:check && npm test && npm run build)
 # Start the Compose stack before running the browser tests.
+export OPD_DOCTOR_PASSWORD=$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)
 (cd frontend && npx playwright install chromium && npm run test:e2e)
+unset OPD_DOCTOR_PASSWORD
 ```
 
 Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. The GitHub Actions workflow runs the same checks on synthetic data without downloading model weights.
+
+See the [text evaluation](docs/evaluation.md) for a reproducible synthetic baseline and known limitations.
 
 ## Roadmap
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 1 | English text screening, corrections, safety, feedback and local model adapter | Implemented |
-| 2 | Structured reports, doctor dashboard and PDF | Planned |
+| 2 | Structured reports, doctor dashboard and PDF | Implemented |
 | 3 | Encrypted persistence, roles, consent records and audit trail | Planned |
 | 4 | Hindi and English dialogue with language switching | Planned |
 | 5 | Local speech input, output and recognition recovery | Planned |

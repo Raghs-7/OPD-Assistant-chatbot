@@ -30,3 +30,20 @@ The vocabulary and feature rules handle recognized input without waiting for inf
 The Ollama adapter requests structured JSON, checks that each supporting phrase exists in the input and restricts labels to recognized symptoms. Only the patient can accept a suggested label. Raw generated prose is never displayed or executed. A malformed response gets one retry within a shared time budget. Unavailable models, timeouts and invalid replies lead to a clarification prompt. `OPD_PROVIDER=rules` disables inference entirely.
 
 The service has no durable storage, clinical authentication, cross-device recovery or healthcare compliance designation at this phase. The development port should stay local. Do not share the container network or expose the API externally.
+
+## Report lifecycle
+
+Successful review confirmation produces a snapshot of the patient's answers. Urgent interruptions produce an immediate partial snapshot with a verbatim warning phrase. An unfinished session creates no report. The snapshot excludes the raw transcript, pending questions and model suggestions. Replaying the same final turn cannot create duplicates.
+
+The doctor dashboard reads summary metadata and fetches the details for one selected report. The same Pydantic snapshot drives the web view and the escaped, offline HTML-to-PDF renderer. The API regenerates each PDF in memory. Neither its filename nor its URL contains a patient name.
+
+| Endpoint | Action |
+| --- | --- |
+| POST `/api/v1/auth/login` | Verify local demo doctor credentials and issue a 15-minute, memory-only session |
+| GET `/api/v1/reports` | Read the queue, urgent and unreviewed first |
+| GET `/api/v1/reports/{id}` | Read a single report |
+| POST `/api/v1/reports/{id}/review` | Record the first review timestamp |
+| GET `/api/v1/reports/{id}/pdf` | Download an A4 PDF |
+| POST `/api/v1/auth/logout` | Revoke the doctor token |
+
+The demo queue expires reports after one hour or on restart. At 256 entries it removes the oldest snapshot first. It is separate from the kiosk token. Ending the chat clears the chat and its feedback, while the submitted report remains available to the demo doctor. Only synthetic data belongs here.

@@ -71,7 +71,7 @@ SYMPTOMS = {
     ),
     "confusion": r"confusion|confused|disorientation|disoriented",
     "memory loss": r"memory (?:loss|problems|issues)|forgetful(?:ness)?|keep forgetting",
-    "tremor": r"tremors?|trembling|shaking|shaky hands",
+    "tremor": r"tremors?|trembling|shaking|shaky hands|hands? (?:is|are|feel|feels) shaky",
     "nausea": (
         r"nausea(?:ted)?|nauseous|feel(?:ing)? "
         r"(?:like (?:(?:i am|i'm) going to )?(?:vomit(?:ing)?|throw(?:ing)? up)|sick)"

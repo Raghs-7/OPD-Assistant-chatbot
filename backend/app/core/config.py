@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, HttpUrl
+from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,3 +13,4 @@ class Settings(BaseSettings):
     inference_timeout: float = Field(default=8, gt=0, le=60)
     session_ttl_seconds: int = Field(default=900, ge=60, le=3600)
     max_sessions: int = Field(default=128, ge=1, le=1024)
+    doctor_password: SecretStr | None = Field(default=None, min_length=16, max_length=256)

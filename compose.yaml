@@ -17,6 +17,7 @@ services:
     build: ./backend
     environment:
       OPD_PROVIDER: ${OPD_PROVIDER:-ollama}
+      OPD_DOCTOR_PASSWORD: ${OPD_DOCTOR_PASSWORD:?Run ./scripts/setup-env.sh first}
       OPD_OLLAMA_URL: http://ollama:11434
       OPD_OLLAMA_MODEL: ${OPD_OLLAMA_MODEL:-llama3.2:3b}
       OPD_INFERENCE_TIMEOUT: ${OPD_INFERENCE_TIMEOUT:-8}

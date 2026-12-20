@@ -7,16 +7,20 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
+from app.api.doctor import DoctorAccess
+from app.api.doctor import router as doctor_router
 from app.api.routes import router
 from app.core.config import Settings
 from app.providers.extraction import Extractor, OllamaExtractor, RulesOnly
 from app.services.sessions import SessionError, Sessions
 
 
-async def expire_visits(sessions: Sessions) -> None:
+async def expire_visits(sessions: Sessions, doctor: DoctorAccess) -> None:
     while True:
         await asyncio.sleep(30)
         sessions.cleanup()
+        sessions.reports.cleanup()
+        doctor.cleanup()
 
 
 def create_app(settings: Settings | None = None, extractor: Extractor | None = None) -> FastAPI:
@@ -36,8 +40,9 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
             )
             store = Sessions(provider, config.session_ttl_seconds, config.max_sessions)
             app.state.sessions = store
+            app.state.doctor = DoctorAccess(config.doctor_password)
             app.state.settings = config
-            cleaner = asyncio.create_task(expire_visits(store))
+            cleaner = asyncio.create_task(expire_visits(store, app.state.doctor))
             try:
                 yield
             finally:
@@ -72,6 +77,7 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
         return {"status": "ok", "provider": config.provider, "storage": "memory"}
 
     app.include_router(router)
+    app.include_router(doctor_router)
     return app
 
 

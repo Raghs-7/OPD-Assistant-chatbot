@@ -1,0 +1,23 @@
+[
+  {"first":"I have been having frequent headaches and dizziness.","labels":["headache","dizziness"], "answers":["3 times per week","7","3 weeks","After work","Skip","Skip","Skip","No","No","Ravi","35","Male","None","None","Skip","Confirm"],"expected":{"name":"Ravi","age":35,"gender":"Male","symptoms.0.frequency":"Frequently","symptoms.0.frequency_detail":"3 times per week","symptoms.0.severity":7,"symptoms.0.notes":"After work","symptoms.1.severity":null}},
+  {"first":"I have been feeling dizzy for a few days, and my vision is blurry.","labels":["dizziness","blurred vision"],"answers":["6","Rarely","No","one week","4","Occasionally","No","No","Meera","Skip","Skip","None","None","Skip","Confirm"],"expected":{"name":"Meera","symptoms.0.severity":6,"symptoms.1.severity":4,"symptoms.1.duration":"one week","symptoms.1.frequency":"Occasionally","history":"None","age":null}},
+  {"first":"My head hurts and I feel sick.","labels":["headache","nausea"]},
+  {"first":"No headaches or dizziness, but I have neck pain.","labels":["neck pain"]},
+  {"first":"I have pins and needles in both hands.","labels":["tingling"]},
+  {"first":"I hear ringing in my ears and my hands are shaky.","labels":["ringing in ears","tremor"]},
+  {"first":"No seizures. I have felt exhausted all week.","labels":["fatigue"]},
+  {"first":"I feel light-headed when standing up.","labels":["dizziness"]},
+  {"first":"My father had seizures as a child.","labels":[]},
+  {"first":"I keep forgetting things.","labels":["memory loss"]},
+  {"first":"I see double and my ears are ringing.","labels":["double vision","ringing in ears"]},
+  {"first":"I have a stiff neck and am sensitive to light.","labels":["neck stiffness","sensitivity to light"]},
+  {"first":"I have trouble swallowing food.","labels":["difficulty swallowing"]},
+  {"first":"Is the pharmacy open?","labels":[]},
+  {"first":"I feel like the floor is moving.","labels":["dizziness"]},
+  {"first":"My speech is slurred.","labels":["slurred speech"],"urgent":true},
+  {"first":"Sudden weakness on one side","labels":["weakness"],"urgent":true},
+  {"first":"I just had a seizure","labels":["seizure"],"urgent":true},
+  {"first":"This is the worst headache of my life.","labels":["headache"],"urgent":true},
+  {"first":"One side of my face is drooping.","labels":["facial droop"],"urgent":true},
+  {"first":"I lost consciousness this morning.","labels":["loss of consciousness"],"urgent":true}
+]

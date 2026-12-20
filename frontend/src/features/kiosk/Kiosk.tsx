@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { CircleHelp, Info } from "lucide-react";
+import { CircleHelp, Info, Stethoscope } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { type Session } from "../../api/screening";
 import { Screening } from "./Screening";
@@ -33,7 +33,18 @@ export function Kiosk() {
           </div>
           <span className="department">Neurology OPD</span>
           <div className="ml-auto flex items-center">
-            <span className="demo">Demo mode</span>
+            <span className={session ? "demo" : "demo max-sm:hidden!"}>
+              Demo mode
+            </span>
+            {!session && (
+              <a
+                href="/doctor"
+                className="text-btn ml-2 font-semibold max-sm:px-1! max-sm:gap-1! max-sm:text-xs!"
+              >
+                <Stethoscope size={17} className="max-sm:hidden" />
+                Doctor sign-in
+              </a>
+            )}
             <button
               className="text-btn help"
               onClick={() => setHelp(true)}
@@ -78,8 +89,9 @@ export function Kiosk() {
             <p>
               The screening service processes your answers to ask follow-up
               questions and prepare a summary. It may use a local AI model for
-              symptom recognition. The session clears when you end it or after a
-              period of inactivity.
+              symptom recognition. Ending a session or leaving it idle clears
+              the chat. Completed and urgent reports remain in memory for up to
+              one hour, accessible only to the demo doctor.
             </p>
           </div>
           <button

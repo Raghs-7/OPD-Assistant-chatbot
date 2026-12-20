@@ -1,13 +1,18 @@
 #!/bin/sh
-# Generate credentials without printing them or replacing an existing configuration.
+# Fill missing demo secrets, preserving existing values and custom settings.
 set -eu
 cd "$(dirname "$0")/.."
-if [ -e .env ]; then
-    echo 'Using your existing .env'
-    exit 0
-fi
 umask 077
-set -C
-password=$(openssl rand -hex 32)
-sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$password/" .env.example > .env
-echo 'Created private local .env'
+if [ ! -e .env ]; then
+    set -C
+    grep -vE '^(POSTGRES_PASSWORD|OPD_DOCTOR_PASSWORD)=' .env.example > .env
+fi
+for name in POSTGRES_PASSWORD OPD_DOCTOR_PASSWORD; do
+    if ! grep -q "^${name}=." .env; then
+        secret=$(openssl rand -hex 24)
+        sed -i "/^${name}=$/d" .env
+        printf '\n%s=%s\n' "$name" "$secret" >> .env
+    fi
+done
+chmod 600 .env
+echo 'Local .env is ready. The demo account is doctor. See OPD_DOCTOR_PASSWORD in .env.'

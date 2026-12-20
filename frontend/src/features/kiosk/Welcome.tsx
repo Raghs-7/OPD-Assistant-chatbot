@@ -80,8 +80,9 @@ export function Welcome({
                 aria-describedby={error ? "start-error" : undefined}
               />
               <span>
-                I agree to have my answers processed for this screening. I’ll
-                use <strong>fictional details only</strong> in this demo.
+                I agree to screening and to sharing a completed or urgent report
+                with the demo doctor for up to an hour. I’ll use{" "}
+                <strong>fictional details only</strong>.
               </span>
             </label>
             {error && (

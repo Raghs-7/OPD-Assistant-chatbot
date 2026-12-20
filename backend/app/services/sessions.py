@@ -11,6 +11,8 @@ from uuid import UUID
 from app.providers.extraction import Extractor
 from app.schemas import Feedback, Response, SessionCreated, Turn
 from app.services.conversation import Intake, advance, needs_extraction, opening
+from app.services.queue import ReportQueue
+from app.services.reports import build_report
 from app.services.safety import emergency_message
 
 
@@ -39,6 +41,7 @@ def _digest(value: str) -> bytes:
 class Sessions:
     def __init__(self, extractor: Extractor, ttl: int, capacity: int) -> None:
         self.extractor = extractor
+        self.reports = ReportQueue()
         self.ttl = ttl
         self.capacity = capacity
         self._visits: dict[bytes, Visit] = {}
@@ -102,6 +105,11 @@ class Sessions:
                     self.get(token)
                 prompt = advance(visit.intake, turn.text, suggestions)
                 reply = Response(**prompt.model_dump())
+            # An interrupted or abandoned form must never look like a confirmed visit.
+            if warning or visit.intake.field == "complete":
+                self.reports.add(
+                    build_report(visit.intake, urgent_reason=turn.text if warning else None)
+                )
             visit.expires = monotonic() + self.ttl
             visit.last = reply
             visit.replies[turn.turn_id] = (_digest(turn.text), reply)
