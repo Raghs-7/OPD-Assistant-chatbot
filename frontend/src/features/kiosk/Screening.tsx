@@ -8,6 +8,9 @@ import {
   SendHorizontal,
   SquarePen,
   TriangleAlert,
+  Volume2,
+  Mic,
+  Square,
 } from "lucide-react";
 import {
   ApiError,
@@ -19,10 +22,13 @@ import {
 import { Modal } from "../../components/Modal";
 import { copy } from "./copy";
 import { LanguagePicker } from "./LanguagePicker";
+import { useSpeech } from "./speech/useSpeech";
+import { VoiceStatus } from "./speech/VoiceStatus";
 import { Feedback } from "./Feedback";
 
 interface Props {
   session: Session;
+  helpOpen: boolean;
   onLanguage: (language: Language) => void;
   onClear: (message?: string) => void;
 }
@@ -52,7 +58,7 @@ function stage(field: string, language: Language) {
   }
 }
 
-export function Screening({ session, onClear, onLanguage }: Props) {
+export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
   const [prompt, setPrompt] = useState(session.prompt);
   const [switching, setSwitching] = useState(false);
   const { language } = prompt;
@@ -74,6 +80,14 @@ export function Screening({ session, onClear, onLanguage }: Props) {
   const done = prompt.complete || prompt.urgent;
   const { token, session_ttl_seconds } = session;
   const opening = !messages.length && !answer && !done;
+  const speech = useSpeech(
+    token,
+    prompt,
+    onClear,
+    helpOpen || !!modal || closing || !!answer || switching,
+    setDraft,
+  );
+  const dictating = !!speech.stage;
 
   useEffect(() => {
     const idleLimit = (session_ttl_seconds ?? 900) * 1000;
@@ -145,7 +159,16 @@ export function Screening({ session, onClear, onLanguage }: Props) {
   }
 
   async function changeLanguage(next: Language) {
-    if (next === language || switching || done || closing || answer) return;
+    if (
+      next === language ||
+      dictating ||
+      switching ||
+      done ||
+      closing ||
+      answer
+    )
+      return;
+    speech.clearNotice();
     setSwitching(true);
     setError("");
     try {
@@ -161,7 +184,8 @@ export function Screening({ session, onClear, onLanguage }: Props) {
   }
 
   async function respond(turn: Answer) {
-    if (busy || done || closing || switching) return;
+    if (busy || done || closing || switching || dictating) return;
+    speech.clearNotice();
     setDraft("");
     setAnswer(turn);
     setError("");
@@ -172,6 +196,7 @@ export function Screening({ session, onClear, onLanguage }: Props) {
         { user: false, text: prompt.text, language },
         { user: true, text: turn.text, language: next.language },
       ]);
+      speech.clearAlert();
       setPrompt(next);
       onLanguage(next.language);
       setAnswer(null);
@@ -212,9 +237,20 @@ export function Screening({ session, onClear, onLanguage }: Props) {
             <LanguagePicker
               language={language}
               onChange={changeLanguage}
-              disabled={!!answer || switching || closing}
+              disabled={!!answer || switching || closing || dictating}
             />
           )}
+          <button
+            className="text-btn read-aloud"
+            aria-label={t.readAloud}
+            title={t.readAloud}
+            aria-pressed={speech.reading}
+            disabled={dictating || !!answer || switching || closing}
+            onClick={speech.toggleSpeaker}
+          >
+            <Volume2 size={19} />
+            <span className="hidden md:inline">{t.readAloud}</span>
+          </button>
           {!prompt.urgent &&
             (rated ? (
               <span role="status" className="rated">
@@ -245,6 +281,16 @@ export function Screening({ session, onClear, onLanguage }: Props) {
           )}
         </div>
       </div>
+      {speech.alert && (
+        <div
+          className="emergency voice-alert"
+          role="alert"
+          lang={speech.alert.language}
+        >
+          <TriangleAlert size={23} />
+          <p>{speech.alert.text}</p>
+        </div>
+      )}
       <div
         className="transcript"
         ref={log}
@@ -262,7 +308,7 @@ export function Screening({ session, onClear, onLanguage }: Props) {
             <p>{t.describe}</p>
             <button
               className="text-btn sample"
-              disabled={!!draft || switching}
+              disabled={!!draft || switching || dictating}
               onClick={() => {
                 setDraft(t.sample);
                 input.current?.focus();
@@ -287,6 +333,12 @@ export function Screening({ session, onClear, onLanguage }: Props) {
         )}
       </div>
       <div className="chat-controls">
+        <VoiceStatus
+          language={language}
+          stage={speech.stage}
+          notice={speech.notice}
+          onCancel={speech.interrupt}
+        />
         {error && (
           <div role="alert" className="retry">
             <CircleAlert size={18} />
@@ -323,7 +375,7 @@ export function Screening({ session, onClear, onLanguage }: Props) {
               <div className={"choices " + prompt.field}>
                 {prompt.choices.map((option) => (
                   <button
-                    disabled={switching}
+                    disabled={switching || dictating}
                     key={option}
                     onClick={() => send(option)}
                   >
@@ -340,7 +392,10 @@ export function Screening({ session, onClear, onLanguage }: Props) {
                 value={draft}
                 autoComplete="off"
                 spellCheck={false}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  speech.clearNotice();
+                  setDraft(e.target.value);
+                }}
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&
@@ -353,12 +408,28 @@ export function Screening({ session, onClear, onLanguage }: Props) {
                 }}
                 rows={1}
                 maxLength={1000}
-                readOnly={!!answer}
+                readOnly={!!answer || dictating}
               />
+              {(!dictating || speech.stage === "recording") && (
+                <button
+                  type="button"
+                  className={"icon-btn mic" + (dictating ? " recording" : "")}
+                  disabled={!!draft.trim() || !!answer || switching || closing}
+                  aria-label={dictating ? t.stop : t.record}
+                  title={dictating ? t.stop : t.record}
+                  onClick={dictating ? speech.finish : speech.dictate}
+                >
+                  {dictating ? (
+                    <Square size={18} fill="currentColor" />
+                  ) : (
+                    <Mic size={22} />
+                  )}
+                </button>
+              )}
               <button
                 type="submit"
                 className="send"
-                disabled={!draft.trim() || !!answer || switching}
+                disabled={!draft.trim() || !!answer || switching || dictating}
                 aria-label={t.send}
               >
                 <SendHorizontal size={22} />

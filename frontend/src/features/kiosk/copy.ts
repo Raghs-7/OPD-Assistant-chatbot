@@ -25,6 +25,10 @@ const en = {
       "Answer in English or Hindi. You can switch languages at any time. Use the suggested replies, skip follow-up questions or review your answers at the end.",
     ],
     [
+      "Voice and privacy",
+      "The microphone records for up to 30 seconds. Stop to transcribe on the demo server or cancel before stopping to discard the recording. Audio isn’t saved. Check the text before sending. Use headphones for Read aloud because prompts may repeat your details.",
+    ],
+    [
       "How your answers are used",
       "This service uses your answers to ask follow-up questions and prepare a summary. A local AI model may help recognize symptoms. Reports and feedback are kept for up to 24 hours. Reports and comments are encrypted. The assigned doctor can read your completed or urgent report. Staff can see the number of ratings and the average score.",
     ],
@@ -39,7 +43,18 @@ const en = {
   intro:
     "I’ll ask a few questions about your symptoms and health history. You can review and change your answers before finishing.",
   time: "About 5 minutes",
-  chat: "Text chat",
+  chat: "Text or voice",
+  readAloud: "Read aloud",
+  record: "Record answer",
+  requesting: "Waiting for microphone access…",
+  recording: "Recording",
+  stop: "Stop recording",
+  transcribing: "Transcribing your answer…",
+  repeat: "Sorry, I missed that. Please repeat or type your answer.",
+  reviewVoice: "Check the transcript below, edit if needed, then send.",
+  micFailed: "Microphone unavailable. Check permissions or type your answer.",
+  asrFailed: "Voice input is unavailable. Please type your answer.",
+  ttsFailed: "Read aloud is unavailable. You can continue by text.",
   fictional: "Use fictional details only.",
   consent:
     "I agree to screening, sharing my completed or urgent report with the assigned doctor and storing my report and feedback for up to 24 hours.",
@@ -128,6 +143,10 @@ const hi: typeof en = {
       "हिंदी या अंग्रेज़ी में जवाब दें। आप कभी भी भाषा बदल सकते हैं। आप दिए गए विकल्प चुन सकते हैं, आगे के सवाल छोड़ सकते हैं और अंत में अपने जवाब जाँच सकते हैं।",
     ],
     [
+      "आवाज़ और गोपनीयता",
+      "माइक अधिकतम 30 सेकंड तक रिकॉर्ड करता है। बोलना पूरा होने पर रिकॉर्डिंग रोकें। डेमो सर्वर पर आपकी आवाज़ को लिखित रूप में बदला जाएगा। रिकॉर्डिंग भेजने से बचने के लिए उसे रोकने से पहले रद्द करें। ऑडियो सहेजा नहीं जाता। जवाब भेजने से पहले उसे जाँचें। सवालों में आपकी जानकारी दोहराई जा सकती है, इसलिए सुनने के लिए हेडफ़ोन लगाएँ।",
+    ],
+    [
       "आपकी जानकारी का उपयोग",
       "आपके जवाबों के आधार पर आगे के सवाल पूछे जाते हैं और एक सारांश तैयार किया जाता है। लक्षण पहचानने के लिए स्थानीय एआई मॉडल की मदद ली जा सकती है। रिपोर्ट और फ़ीडबैक अधिकतम 24 घंटे तक रखे जाते हैं। रिपोर्ट और टिप्पणियाँ एन्क्रिप्ट की जाती हैं। आपके लिए नियुक्त डॉक्टर आपकी पूरी रिपोर्ट या आपातकालीन रिपोर्ट पढ़ सकते हैं। स्टाफ़ रेटिंग की संख्या और औसत अंक देख सकता है।",
     ],
@@ -142,7 +161,18 @@ const hi: typeof en = {
   intro:
     "आपसे आपके लक्षणों और स्वास्थ्य के बारे में कुछ सवाल पूछे जाएँगे। अंत में आप अपने जवाब जाँच और बदल सकते हैं।",
   time: "लगभग 5 मिनट",
-  chat: "लिखकर बातचीत",
+  chat: "लिखकर या बोलकर",
+  readAloud: "सवाल सुनें",
+  record: "जवाब रिकॉर्ड करें",
+  requesting: "माइक की अनुमति का इंतज़ार है…",
+  recording: "रिकॉर्डिंग जारी है",
+  stop: "रिकॉर्डिंग रोकें",
+  transcribing: "आपका जवाब लिखा जा रहा है…",
+  repeat: "माफ़ कीजिए, ठीक से सुनाई नहीं दिया। कृपया दोबारा बोलें या अपना जवाब लिखें।",
+  reviewVoice: "नीचे लिखा जवाब जाँचें। ज़रूरत हो तो सुधारें, फिर भेजें।",
+  micFailed: "माइक उपलब्ध नहीं है। अनुमति जाँचें या अपना जवाब लिखें।",
+  asrFailed: "अभी आवाज़ से जवाब नहीं लिया जा सकता। कृपया अपना जवाब लिखें।",
+  ttsFailed: "अभी सवाल सुनाया नहीं जा सकता। आप लिखकर जारी रख सकते हैं।",
   fictional: "केवल काल्पनिक जानकारी दें।",
   consent:
     "मैं प्रारंभिक जाँच, अपनी पूरी रिपोर्ट या आपातकालीन रिपोर्ट नियुक्त डॉक्टर से साझा करने और रिपोर्ट व फ़ीडबैक अधिकतम 24 घंटे तक रखने के लिए सहमत हूँ।",

@@ -12,12 +12,14 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.api.auth import router as auth_router
 from app.api.doctor import router as doctor_router
 from app.api.routes import router
+from app.api.speech import router as speech_router
 from app.core.config import Settings
 from app.core.encryption import RecordCipher, RecordIntegrityError
 from app.core.security import Security
 from app.db.engine import make_engine
 from app.db.models import Base
 from app.providers.extraction import Extractor, OllamaExtractor, RulesOnly
+from app.providers.speech import LocalSpeech, SpeechUnavailable
 from app.services.queue import ReportQueue
 from app.services.sessions import SessionError, Sessions
 
@@ -36,11 +38,17 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with httpx.AsyncClient(
-            base_url=str(config.ollama_url),
-            timeout=config.inference_timeout,
-            trust_env=False,
-        ) as client:
+        async with (
+            httpx.AsyncClient(
+                base_url=str(config.ollama_url),
+                timeout=config.inference_timeout,
+                trust_env=False,
+            ) as client,
+            httpx.AsyncClient(
+                base_url=str(config.speech_url), timeout=20, trust_env=False
+            ) as voice_client,
+        ):
+            app.state.speech = LocalSpeech(voice_client)
             provider: Extractor = extractor or (
                 OllamaExtractor(client, config.ollama_model, config.inference_timeout)
                 if config.provider == "ollama"
@@ -92,6 +100,12 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
             {"detail": "Record unavailable. Please contact staff."}, status_code=503
         )
 
+    @app.exception_handler(SpeechUnavailable)
+    async def speech_error(request: Request, exc: SpeechUnavailable) -> JSONResponse:
+        return JSONResponse(
+            {"detail": "Voice unavailable. Please type your answer."}, status_code=503
+        )
+
     @app.exception_handler(SessionError)
     async def session_error(request: Request, exc: SessionError) -> JSONResponse:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status)
@@ -112,6 +126,7 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
         }
 
     app.include_router(router)
+    app.include_router(speech_router)
     app.include_router(auth_router)
     app.include_router(doctor_router)
     return app

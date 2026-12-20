@@ -12,6 +12,9 @@ Install Docker with Compose v2 or later and OpenSSL. From the repository root, r
 ./scripts/setup-env.sh
 docker compose up --build --wait
 python3 scripts/smoke.py
+# One-time download for microphone transcription
+docker compose run --rm speech-download
+python3 scripts/voice-smoke.py
 ```
 
 Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with random passwords for the database and three demo accounts, plus independent signing and encryption keys. It preserves existing nonempty values. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
@@ -39,6 +42,10 @@ Use `docker compose down` to stop the services. Model files and the database vol
 5. Enter “मुझे सिर दर्द हो रहा है।” in a fresh visit. Check that the assistant asks in Hindi when it started. Answer “It's been three days now.” The next prompt should ask for headache severity in English. Use the language menu to switch without answering a question.
 6. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
 
+## Try speaking
+
+Select **Read aloud** to hear the current question. Choose **Record answer**, allow microphone access, say “I have been feeling dizzy for a few days, and my vision is blurry.” Stop recording, correct the transcript if necessary and send it. Verify the first severity question and the separate follow-ups for blurred vision. If voice input fails, type the same text. The [speech guide](speech/README.md) covers local weights, audio limits and privacy. Read the [speech evaluation](docs/speech-evaluation.md) before using the demo.
+
 ## Review a report
 
 Open [Doctor sign-in](http://localhost:8080/doctor) in a separate tab. Use the username `doctor` and the generated `OPD_DOCTOR_PASSWORD` from your private `.env`. After a screening, select **Refresh queue**. Urgent, unreviewed visits come first. Select a patient to inspect the confirmed facts, download the PDF, or mark the visit reviewed. A report with an interruption shows the original warning phrase. Unknown values remain unrecorded.
@@ -50,6 +57,7 @@ Open [Doctor sign-in](http://localhost:8080/doctor) in a separate tab. Use the u
 ```mermaid
 flowchart LR
     UI[React kiosk] --> Proxy[NGINX]
+    API --> Speech[CPU Whisper and eSpeak NG]
     Proxy --> API[FastAPI REST and WebSocket]
     API --> Safety[Emergency checks]
     Safety -->|Warning sign| Stop[Immediate guidance]
@@ -111,5 +119,5 @@ See the [text evaluation](docs/evaluation.md) for a reproducible synthetic basel
 | 2 | Structured reports, doctor dashboard and PDF | Implemented |
 | 3 | Encrypted persistence, roles, consent records and audit trail | Implemented |
 | 4 | Hindi and English dialogue with language switching | Implemented |
-| 5 | Local speech input, output and recognition recovery | Planned |
+| 5 | Local speech input, output and recognition recovery | Implemented |
 | 6 | Reception, notifications, analytics and integrated evaluation | Planned |

@@ -57,3 +57,7 @@ The service detects Devanagari and Latin letters per turn. Numeric answers keep 
 This is a bounded vocabulary. A script cannot identify every language and the rules can miss negation, transliterated Hindi, accents, mixed-language phrases or urgent descriptions. Ask for clarification on an unsupported response. Never infer that no alert means the person is safe.
 
 To prepare another locale such as Tamil or Bengali, add a validated pack alongside `backend/app/services/languages/hi.json` with a script matcher, numeral map, symptom and alert patterns, labels, review units and prompts. Add matching kiosk copy, menu metadata, fonts and speech coverage. Review grammar and safety with native speakers and a clinical team, then run the switch, denial, emergency and PDF tests for that language before enabling it.
+
+## Speech
+
+Microphone input creates an editable draft. The normal text endpoint alone advances intake, keeping retry and correction semantics identical. The backend verifies the visit before and after asynchronous voice processing and rejects a result if the question changed. Audio is processed in memory, with bounded uploads and no audio columns. See [worker setup and protocol](../speech/README.md) and [synthetic voice results](speech-evaluation.md).

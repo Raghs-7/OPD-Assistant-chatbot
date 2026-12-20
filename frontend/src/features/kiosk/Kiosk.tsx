@@ -84,7 +84,12 @@ export function Kiosk() {
         </div>
       </header>
       {session ? (
-        <Screening session={session} onClear={clear} onLanguage={choose} />
+        <Screening
+          helpOpen={help}
+          session={session}
+          onClear={clear}
+          onLanguage={choose}
+        />
       ) : (
         <Welcome
           key={language}

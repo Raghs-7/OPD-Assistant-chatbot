@@ -26,6 +26,7 @@ services:
       OPD_KEY_ID: ${OPD_KEY_ID:-v1}
       OPD_PREVIOUS_KEYS:
       OPD_JWT_SECRET: ${OPD_JWT_SECRET:?Run ./scripts/setup-env.sh first}
+      OPD_SPEECH_URL: http://speech:8001
       OPD_PROVIDER: ${OPD_PROVIDER:-ollama}
       OPD_DOCTOR_PASSWORD: ${OPD_DOCTOR_PASSWORD:?Run ./scripts/setup-env.sh first}
       OPD_OLLAMA_URL: http://ollama:11434
@@ -52,6 +53,27 @@ services:
       timeout: 5s
       retries: 10
 
+  speech:
+    image: neurocare-speech:latest
+    build: ./speech
+    volumes:
+      - speech_models:/models:ro
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  speech-download:
+    profiles: [setup]
+    image: neurocare-speech:latest
+    build: ./speech
+    user: "0:0"
+    volumes:
+      - speech_models:/models
+    command: ["python", "download.py"]
+
   ollama:
     image: ollama/ollama:0.40.25
     volumes:
@@ -67,4 +89,5 @@ services:
 
 volumes:
   pgdata:
+  speech_models:
   models:

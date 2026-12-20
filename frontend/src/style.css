@@ -863,3 +863,73 @@ dialog:lang(hi) h2 {
     font-size: 1rem;
   }
 }
+
+.read-aloud[aria-pressed="true"],
+.mic {
+  background: #eaf1ff;
+  color: #174eae;
+}
+.mic {
+  flex-shrink: 0;
+  height: 46px;
+  width: 46px;
+}
+.mic:hover:enabled,
+.read-aloud[aria-pressed="true"]:hover {
+  background: #d7e6ff;
+}
+.mic.recording,
+.mic.recording:hover:enabled {
+  color: white;
+  background: #b02d37;
+}
+.voice-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.94rem;
+  color: var(--color-muted);
+}
+.voice-status[role="alert"] {
+  color: #9e2b2b;
+}
+.voice-alert {
+  margin: 12px 20px 0;
+  max-height: 36dvh;
+  overflow-y: auto;
+}
+@media (max-width: 500px) {
+  .composer {
+    gap: 6px;
+  }
+  .composer textarea {
+    padding-inline: 5px;
+    font-size: 1rem;
+  }
+  .voice-alert {
+    margin: 8px 10px 0;
+    font-size: 0.94rem;
+    padding: 10px;
+  }
+  .voice-status {
+    font-size: 0.84rem;
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .screening-header {
+    padding-inline: 9px;
+  }
+  .screening-header > div {
+    gap: 0;
+  }
+  .screening-header .language-picker select {
+    padding-inline: 6px 1px;
+    border-right-width: 5px;
+    font-size: 0.86rem;
+  }
+  .screening-header h1 {
+    font-size: 0.91rem;
+  }
+}
