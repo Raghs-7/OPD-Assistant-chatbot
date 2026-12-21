@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.encryption import RecordCipher
 from app.core.security import Actor
-from app.db.models import AuditEvent, ClinicalRecord, ConsentRecord, Rating, User, now
+from app.db.models import Appointment, AuditEvent, ClinicalRecord, ConsentRecord, Rating, User, now
 from app.schemas import Feedback
 from app.services.reports import Report, ReportSummary
 
@@ -35,9 +35,16 @@ class ReportQueue:
         self.db = db
         self.cipher = cipher
 
-    async def accept(self, visit: UUID, at: datetime) -> None:
+    async def accept(self, visit: UUID, at: datetime, *, hosted: bool = False) -> None:
         async with self.db.begin() as db:
-            db.add(ConsentRecord(id=visit, accepted_at=at, expires_at=at + timedelta(hours=24)))
+            db.add(
+                ConsentRecord(
+                    id=visit,
+                    notice="demo-v2-hosted" if hosted else "demo-v2",
+                    accepted_at=at,
+                    expires_at=at + timedelta(hours=24),
+                )
+            )
             db.add(event(Actor(visit, "patient"), "consent.accept", visit))
 
     async def end(self, visit: UUID, *, withdraw: bool) -> None:
@@ -45,7 +52,8 @@ class ReportQueue:
             query = delete(ConsentRecord).where(ConsentRecord.id == visit)
             if not withdraw:
                 query = query.where(
-                    ~select(ClinicalRecord.id).where(ClinicalRecord.consent_id == visit).exists()
+                    ~select(ClinicalRecord.id).where(ClinicalRecord.consent_id == visit).exists(),
+                    ~select(Appointment.id).where(Appointment.consent_id == visit).exists(),
                 )
             await db.execute(query)
             db.add(

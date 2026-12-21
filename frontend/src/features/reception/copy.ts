@@ -1,0 +1,66 @@
+import type { Language } from "../../api/screening";
+
+const en = {
+  reception: "Reception",
+  guide: "Hospital guide",
+  demo: "Demo hospital only. Times and directions are fictional.",
+  publicHelp: "Start screening to reserve or manage a demo appointment.",
+  visitHelp:
+    "Show this reference to staff at check-in. Withdrawing consent deletes the booking.",
+  schedule: "Appointments",
+  scheduleHint:
+    "Demo visits by reference. Times are shown in India Standard Time.",
+  appointment: "Your appointment",
+  loading: "Loading…",
+  failed: "Unable to load this information.",
+  retry: "Try again",
+  empty: "No appointments scheduled.",
+  full: "No other times available. Please check with reception.",
+  reference: "Reference",
+  confirmed: "Confirmed",
+  pending: "Pending confirmation",
+  confirm: "Confirm appointment",
+  times: "Choose a time",
+  reserve: "Reserve",
+  reschedule: "Reschedule",
+  save: "Change time",
+  explain: "You’ll need to confirm the new time.",
+  cancel: "Cancel",
+  conflict: "The schedule changed. Please check the updated times.",
+  failedSave:
+    "We couldn’t verify the change. Check the schedule before trying again.",
+  updated: "Appointment updated.",
+  close: "Close",
+};
+
+const hi: typeof en = {
+  reception: "रिसेप्शन",
+  guide: "अस्पताल की जानकारी",
+  demo: "यह डेमो अस्पताल है। समय और दिशाएँ काल्पनिक हैं।",
+  publicHelp: "डेमो अपॉइंटमेंट लेने या बदलने के लिए जाँच शुरू करें।",
+  visitHelp: "स्टाफ़ को यह अपॉइंटमेंट नंबर बताएँ। सहमति वापस लेने पर बुकिंग हट जाएगी।",
+  schedule: "अपॉइंटमेंट",
+  scheduleHint: "अपॉइंटमेंट का समय भारतीय मानक समय के अनुसार है।",
+  appointment: "आपका अपॉइंटमेंट",
+  loading: "लोड हो रहा है…",
+  failed: "जानकारी लोड नहीं हो सकी।",
+  retry: "फिर कोशिश करें",
+  empty: "कोई अपॉइंटमेंट दर्ज नहीं है।",
+  full: "अभी कोई और समय उपलब्ध नहीं है। कृपया रिसेप्शन से संपर्क करें।",
+  reference: "अपॉइंटमेंट नंबर",
+  confirmed: "पुष्टि हो गई",
+  pending: "पुष्टि बाकी है",
+  confirm: "अपॉइंटमेंट की पुष्टि करें",
+  times: "समय चुनें",
+  reserve: "समय बुक करें",
+  reschedule: "समय बदलें",
+  save: "नया समय बुक करें",
+  explain: "आपको नए समय की पुष्टि करनी होगी।",
+  cancel: "रद्द करें",
+  conflict: "समय सूची बदल गई है। कृपया उपलब्ध समय फिर से जाँचें।",
+  failedSave: "बदलाव की पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले समय जाँचें।",
+  updated: "अपॉइंटमेंट अपडेट हो गया।",
+  close: "बंद करें",
+};
+
+export const desk: Record<Language, typeof en> = { en, hi };

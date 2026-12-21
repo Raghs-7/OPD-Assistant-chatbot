@@ -1,12 +1,14 @@
 # NeuroCare · Neurology OPD
 
-A pre-visit screening kiosk for a neurology outpatient department. Patients describe their symptoms in Hindi or English, answer follow-up questions for each symptom and review their answers. The kiosk can collect feedback and interrupt screening for urgent warning signs.
+A bilingual neurology intake and reception demo. Patients can speak or type, switch between Hindi and English, review their answers and manage a simulated appointment. Doctors get a structured report with separate observations for each symptom. Staff see the schedule and aggregate feedback.
 
-**Use fictional details only.** This is an unvalidated demonstration. It cannot diagnose, prescribe, contact a clinician or dispatch help. Seek immediate medical care in an emergency.
+**Use fictional details only.** This is an unvalidated demonstration. It cannot diagnose, prescribe, page a clinician or dispatch help. Seek immediate medical care in an emergency.
+
+![NeuroCare patient kiosk with language selection and consent](docs/images/kiosk.png)
 
 ## Quick start
 
-Install Docker with Compose v2 or later and OpenSSL. From the repository root, run
+Install Docker with Compose v2 or later, OpenSSL and Python 3 for the smoke checks. From the repository root, run
 
 ```sh
 ./scripts/setup-env.sh
@@ -14,6 +16,8 @@ docker compose up --build --wait
 python3 scripts/smoke.py
 # One-time download for microphone transcription
 docker compose run --rm speech-download
+# Optional second pass for unclear Hindi recordings
+docker compose run --rm speech-download python download.py --hindi
 python3 scripts/voice-smoke.py
 ```
 
@@ -46,32 +50,56 @@ Use `docker compose down` to stop the services. Model files and the database vol
 
 Select **Read aloud** to hear the current question. Choose **Record answer**, allow microphone access, say “I have been feeling dizzy for a few days, and my vision is blurry.” Stop recording, correct the transcript if necessary and send it. Verify the first severity question and the separate follow-ups for blurred vision. If voice input fails, type the same text. The [speech guide](speech/README.md) covers local weights, audio limits and privacy. Read the [speech evaluation](docs/speech-evaluation.md) before using the demo.
 
+## Try reception
+
+1. Select **Reception** on the welcome screen. Explore the directions, services, simulated waiting time and opening hours without submitting health data.
+2. Start a visit. Between symptom questions, ask “Where is Neurology?” or “कितनी देर इंतज़ार करना होगा?” The same pending question should follow the answer.
+3. In **Reception**, choose a time, select **Reserve**, then **Confirm appointment**. All times are displayed in IST. Use the booking reference to find this visit in the staff dashboard.
+4. Open **Appointments** under [Staff and admin](http://localhost:8080/staff), choose **Reschedule** and save a different slot. Reopen Reception in the patient tab to confirm the new time. Withdrawing consent removes the demo booking.
+
 ## Review a report
 
 Open [Doctor sign-in](http://localhost:8080/doctor) in a separate tab. Use the username `doctor` and the generated `OPD_DOCTOR_PASSWORD` from your private `.env`. After a screening, select **Refresh queue**. Urgent, unreviewed visits come first. Select a patient to inspect the confirmed facts, download the PDF, or mark the visit reviewed. A report with an interruption shows the original warning phrase. Unknown values remain unrecorded.
 
 **Sign out** after the demo. Downloaded PDFs stay on your device when the session clears. Open [Staff and admin](http://localhost:8080/staff) as `staff` with `OPD_STAFF_PASSWORD` for usage and feedback statistics. Sign in as `admin` with `OPD_ADMIN_PASSWORD` to inspect audit events or delete a fictional report by ID. These passwords bootstrap accounts on first startup.
 
+## Run the integrated demo
+
+Start the stack and download the base speech model first. This command uses a synthetic voice, creates a test booking, exercises silence recovery, changes language, submits feedback and verifies the doctor's report, PDF and review action. It withdraws the test consent on exit, leaving only audit metadata. Use a fresh demo instance with at least two open slots.
+
+```sh
+OPD_DOCTOR_PASSWORD="$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)" python3 scripts/voice-smoke.py --full
+```
+
+The demo runs locally by default. [Email and WhatsApp](docs/notifications.md) can send a generic notice to a configured test destination after a separate opt-in. [Hosted extraction](docs/architecture.md#optional-hosted-inference) is also opt-in. The automated demo never requests either integration.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     UI[React kiosk] --> Proxy[NGINX]
-    API --> Speech[CPU Whisper and eSpeak NG]
+    API --> Speech[Whisper, optional Hindi Vosk and eSpeak NG]
     Proxy --> API[FastAPI REST and WebSocket]
     API --> Safety[Emergency checks]
     Safety -->|Warning sign| Stop[Immediate guidance]
     Safety -->|Continue| Engine[Per-visit state machine]
+    Engine --> Directory[Demo hospital directory]
+    API --> Booking[Appointment calendar]
+    Booking --> Staff[Staff and admin dashboard]
+    Booking --> Database[(PostgreSQL)]
+    Staff --> Audit[Activity and access log]
     Engine --> Rules[Canonical symptoms and feature rules]
     Engine -->|Unrecognized phrase| Local[Local Ollama]
     Local --> Validate[Pydantic validation]
     Validate --> Confirm[Patient confirmation]
     Confirm --> Engine
     Engine --> Review[Review and correct]
-    Review -->|Confirmed| Queue[Encrypted PostgreSQL records]
+    Review -->|Confirmed| Queue[Encrypted report snapshots]
+    Queue --> Database
     Stop -->|Urgent| Queue
     Queue --> Doctor[Authenticated doctor dashboard]
     Doctor --> PDF[In-memory PDF]
+    Queue -->|Opt-in only| Notice[Generic report-ready notification]
 ```
 
 The user interface uses HTTP. Live text clients can also connect to `/api/v1/live`. See [session lifecycle, provider boundaries and safety](docs/architecture.md). See the [legacy audit](docs/legacy-audit.md) for the retired CLI, notebooks and prompt files. The public Git history still requires separate credential remediation. Never reuse a historical credential.
@@ -98,6 +126,7 @@ The development server proxies `/api` to port 8000. Direct API documentation is 
 
 ```sh
 (cd backend && uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen mypy app && env -u PYTHONPATH uv run --frozen pytest)
+(cd speech && uv sync --locked && uv run --frozen ruff check && uv run --frozen ruff format --check && env -u PYTHONPATH uv run --frozen pytest)
 (cd frontend && npm ci && npm run lint && npm run format:check && npm test && npm run build)
 # Start the Compose stack before running the browser tests.
 export OPD_DOCTOR_PASSWORD=$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)
@@ -107,11 +136,11 @@ export OPD_ADMIN_PASSWORD=$(sed -n 's/^OPD_ADMIN_PASSWORD=//p' .env)
 unset OPD_DOCTOR_PASSWORD OPD_STAFF_PASSWORD OPD_ADMIN_PASSWORD
 ```
 
-Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. The GitHub Actions workflow runs the same checks on synthetic data without downloading model weights.
+Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. Push and pull request checks use synthetic data without model downloads. Running the Verify workflow manually also builds the speech worker, downloads the pinned base model and runs the combined voice demo.
 
-See the [text evaluation](docs/evaluation.md) for a reproducible synthetic baseline and known limitations.
+See the [text evaluation](docs/evaluation.md), [speech evaluation](docs/speech-evaluation.md) and [acceptance checks](docs/acceptance.md) for measured results and limitations.
 
-## Roadmap
+## Delivery phases
 
 | Phase | Deliverable | Status |
 | --- | --- | --- |
@@ -120,4 +149,4 @@ See the [text evaluation](docs/evaluation.md) for a reproducible synthetic basel
 | 3 | Encrypted persistence, roles, consent records and audit trail | Implemented |
 | 4 | Hindi and English dialogue with language switching | Implemented |
 | 5 | Local speech input, output and recognition recovery | Implemented |
-| 6 | Reception, notifications, analytics and integrated evaluation | Planned |
+| 6 | Reception, notifications, analytics and integrated evaluation | Implemented |

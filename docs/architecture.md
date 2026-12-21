@@ -1,4 +1,4 @@
-# Text screening architecture
+# Screening and reception architecture
 
 ## Session lifecycle
 
@@ -11,7 +11,7 @@ The React kiosk requests a new visit only after explicit consent. The server rec
 | Respond | POST `/api/v1/turns` | UUID turn ID and 1–1,000 characters of text |
 | Rate | POST `/api/v1/feedback` | Rating 1–5, optional comment of up to 500 characters |
 | Clear | DELETE `/api/v1/sessions` | Immediately invalidate the bearer and discard its visit |
-| Withdraw | DELETE `/api/v1/consent` | Delete the active consent, report and feedback, then invalidate the bearer |
+| Withdraw | DELETE `/api/v1/consent` | Delete the active consent, booking, report and feedback, then invalidate the bearer |
 | Live text | WebSocket `/api/v1/live` | First frame `{"type":"authenticate","token":"…"}`, wait for ready, then send the same JSON as the HTTP turns |
 | Health | GET `/api/health` | Process liveness and selected configuration. Model availability is independent. |
 
@@ -33,11 +33,30 @@ The Ollama adapter requests structured JSON, checks that each supporting phrase 
 
 The development port should stay local. Do not share the container network or expose the API externally.
 
+## Optional hosted inference
+
+Local Ollama is the default. The alternatives are rules alone and an HTTPS chat-completions adapter that requests a strict JSON schema. For the hosted adapter, set `OPD_PROVIDER=hosted`, `OPD_HOSTED_ENDPOINT` (the full HTTPS endpoint), `OPD_HOSTED_MODEL` and `OPD_HOSTED_TOKEN` in the private environment. Rebuild both backend and frontend. Vite receives only the provider name at build time. For local Vite development set `VITE_OPD_PROVIDER=hosted` as well.
+
+With this configuration the patient sees a second, unchecked consent box. The server requires `hosted_consent: true` when the visit begins. Declining it keeps screening on deterministic rules. An opted-in visit uses notice version `demo-v2-hosted`. Only unrecognized English symptom turns are eligible, after safety and directory handling. The adapter sends that turn and extraction instructions in one request, rejects unsupported or ungrounded labels, and asks patients to confirm suggestions. It never gets the report, the full history or audio. The turn itself may contain sensitive information. Never use real patient data. Evaluate provider safeguards, contracts, costs and retention before enabling this integration. Automated checks use a mock transport.
+
+## Reception and scheduling
+
+`GET /api/v1/reception?language=hi` or `en` returns only public questions and answers. [The seeded directory](../backend/app/services/reception/hospital.json) is fictional. Waiting times are static demo estimates. Typed and confirmed speech turns use the same keyword lookup after emergency checks and before extraction. A matched request returns the published answer with the same pending question. No reception answer is inserted into clinical notes. Unrecognized wording can still be misclassified. Always review the report.
+
+| Operation | Patient | Staff and administrator |
+| --- | --- | --- |
+| View current appointments and available times | GET `/api/v1/appointments` | GET `/api/v1/operations/appointments` |
+| Reserve an available slot | POST `/api/v1/appointments` | Patient action |
+| Confirm | POST `/api/v1/appointments/confirm` | POST `/api/v1/operations/appointments/{id}/confirm` |
+| Change time | POST `/api/v1/appointments/reschedule` | POST `/api/v1/operations/appointments/{id}/reschedule` |
+
+A single demo room has 30-minute slots from 09:00 to 17:00 IST every day, within 24 hours of consent. The API uses timezone-aware timestamps. A change supplies both `previous` and `starts_at`, resets confirmation and rejects stale writes with HTTP 409. Row locks and unique constraints prevent duplicate patient bookings and competing reservations for one slot. A patient can act only on their active visit. Staff see booking references and times. A reference never authenticates a patient. Calendar updates require an explicit action in the UI.
+
 ## Report lifecycle
 
 Successful review confirmation produces a snapshot of the patient's answers. Urgent interruptions produce an immediate partial snapshot with a verbatim warning phrase. An unfinished session creates no report. The snapshot excludes the raw transcript, pending questions and model suggestions. Replaying the same final turn cannot create duplicates.
 
-The doctor dashboard reads summary metadata and fetches the details for one selected report. The same Pydantic snapshot drives the web view and the escaped, offline HTML-to-PDF renderer. The API regenerates each PDF in memory. Neither its filename nor its URL contains a patient name.
+The doctor dashboard reads summary metadata and fetches the details for one selected report. Report generation deterministically assembles confirmed fields into Pydantic JSON. This avoids adding unreported symptoms or medical advice through generated prose. The same snapshot drives the web view and the escaped, offline HTML-to-PDF renderer. The API regenerates each PDF in memory. Neither its filename nor its URL contains a patient name.
 
 | Endpoint | Action |
 | --- | --- |

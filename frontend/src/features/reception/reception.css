@@ -1,0 +1,178 @@
+dialog:has(.reception, .booking-list) {
+  width: min(92%, 500px);
+  max-width: 100%;
+  max-height: 90dvh;
+  padding: clamp(16px, 5vw, 28px);
+  overscroll-behavior: contain;
+}
+.desk-title,
+.reception summary,
+.booking-id,
+.booking-time,
+.booking-actions,
+.booking-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk-title {
+  font-size: 1.04rem;
+  font-weight: 740;
+  margin-block: 18px 10px;
+}
+.desk-title svg,
+.reception summary svg {
+  color: var(--color-brand);
+}
+.desk-hint,
+.booking-message {
+  border-radius: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #edf3ff;
+  color: #1948a5;
+  font-size: 0.92rem;
+}
+.reception details {
+  border-top: 1px solid var(--color-line);
+}
+.reception summary {
+  justify-content: space-between;
+  padding-block: 12px;
+  list-style: none;
+  font-weight: 620;
+  cursor: pointer;
+}
+.reception summary::-webkit-details-marker {
+  display: none;
+}
+.reception details[open] summary svg {
+  transform: rotate(180deg);
+}
+.reception details p {
+  margin-bottom: 15px;
+}
+.booking {
+  margin-block: 12px;
+  padding: 16px;
+  border-radius: 15px;
+  border: 1px solid #d9e5fc;
+  background: #f6f9ff;
+}
+.booking-id {
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+.booking-id strong {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.booking-time {
+  margin: 5px 0;
+  font-weight: 680;
+  font-size: 1.08rem;
+}
+.booking-result {
+  margin-bottom: 15px;
+  color: #935104;
+  font-weight: 640;
+  font-size: 0.92rem;
+}
+.booking-result.confirmed,
+.booking-message[role="status"] {
+  color: #186341;
+}
+.booking-message[role="status"] {
+  background: #def6ed;
+}
+.booking-options {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+  font-weight: 620;
+}
+.booking-options select {
+  display: block;
+  cursor: pointer;
+  margin-top: 7px;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 500;
+  min-height: 46px;
+  border: 1px solid #abbfde;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: white;
+}
+.booking-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.booking-actions button {
+  flex: 1 auto;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.93rem;
+}
+.masthead .desk-button {
+  color: var(--color-brand);
+  margin-left: 14px;
+}
+.chatting:has(.voice-alert) .desk-button {
+  display: none;
+}
+.operations .workspace-title {
+  flex-wrap: wrap;
+}
+@media (max-width: 930px) {
+  .app .masthead .department {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .masthead .desk-button {
+    margin-left: 0;
+    padding-inline: 8px;
+  }
+  .masthead .team-button {
+    padding: 0;
+  }
+  .masthead .team-button span {
+    display: none;
+  }
+  .app .masthead .help {
+    margin-left: 0;
+  }
+}
+@media (max-width: 405px) {
+  .app .masthead .desk-button {
+    font-size: 0.88rem;
+    padding-inline: 4px;
+  }
+  .masthead .desk-button svg {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  .app .masthead .brand {
+    font-size: 1.1rem;
+    gap: 4px;
+  }
+  .app .masthead .brand img {
+    width: 29px;
+  }
+}
+@media (max-height: 560px) {
+  .app.chatting .masthead {
+    display: block;
+  }
+  .app.chatting .masthead-inner {
+    height: 48px;
+  }
+  .app.chatting {
+    min-height: 400px;
+  }
+}

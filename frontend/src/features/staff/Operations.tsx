@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ClipboardList,
+  CalendarDays,
   ListChecks,
   MessageSquareText,
   RefreshCw,
@@ -8,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { RequestError, type Client } from "../../api/team";
+import { Appointments } from "../reception/Appointments";
 import { Modal } from "../../components/Modal";
 import { timestamp } from "../team/timestamps";
 import "./operations.css";
@@ -222,6 +224,7 @@ function DeleteReport({ api, refresh }: { api: Client; refresh: () => void }) {
 }
 
 export function Operations({ api, admin }: { api: Client; admin: boolean }) {
+  const [showSchedule, setShowSchedule] = useState(false);
   const [stats, setStats] = useState<{
     usage: Usage;
     events: AuditEvent[];
@@ -261,16 +264,30 @@ export function Operations({ api, admin }: { api: Client; admin: boolean }) {
           <h1>{admin ? "Admin" : "Staff"} dashboard</h1>
           <p>Neurology OPD · Active demo records from the past 24 hours</p>
         </div>
-        <button
-          className="secondary"
-          onClick={refresh}
-          disabled={!stats && !failed}
-          aria-label="Refresh activity"
-        >
-          <RefreshCw size={17} />
-          <span className="hidden sm:inline">Refresh activity</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className="primary"
+            onClick={() => setShowSchedule(true)}
+            aria-haspopup="dialog"
+          >
+            <CalendarDays size={17} /> Appointments
+          </button>
+          <button
+            className="secondary"
+            onClick={refresh}
+            disabled={!stats && !failed}
+            aria-label="Refresh activity"
+          >
+            <RefreshCw size={17} />
+            <span className="hidden sm:inline">Refresh activity</span>
+          </button>
+        </div>
       </div>
+      {showSchedule && (
+        <Modal title="Appointments" onClose={() => setShowSchedule(false)}>
+          <Appointments api={api} staff />
+        </Modal>
+      )}
       {failed ? (
         <p className="panel empty-report" role="alert">
           Unable to load activity. Refresh to try again.

@@ -1,5 +1,5 @@
 name: Verify
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 concurrency:
@@ -82,5 +82,12 @@ jobs:
           npm run test:e2e
       - run: docker compose exec -T backend .venv/bin/alembic check
       - run: docker compose exec -T postgres psql -U neurocare -v ON_ERROR_STOP=1 < scripts/verify-storage.sql
+      - name: Run a synthetic visit with the local CPU speech worker
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          docker compose up --build -d --wait speech
+          docker compose run --rm speech-download
+          export OPD_DOCTOR_PASSWORD=$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)
+          python3 scripts/voice-smoke.py --full
       - if: always()
         run: docker compose down -v

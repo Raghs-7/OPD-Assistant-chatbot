@@ -1,0 +1,56 @@
+[
+  {
+    "id": "neurology",
+    "keywords": ["neurology", "neuro opd", "neurologist", "न्यूरोलॉजी", "न्यूरो ओपीडी", "दिमाग के डॉक्टर"],
+    "en": ["Where is Neurology?", "Neurology is on Level 2, Room 204. From the main entrance, take Lift B to Level 2 and turn left at the blue signs."],
+    "hi": ["न्यूरोलॉजी विभाग कहाँ है?", "न्यूरोलॉजी विभाग दूसरी मंज़िल पर कमरा 204 में है। मुख्य प्रवेश द्वार से लिफ़्ट B लेकर दूसरी मंज़िल पर जाएँ और नीले संकेतों के पास बाएँ मुड़ें।"]
+  },
+  {
+    "id": "wait",
+    "keywords": ["waiting time", "wait time", "long is the wait", "long do i wait", "long will i wait", "long until", "long will it take", "queue time", "how long is the queue", "current wait", "how long is the line", "कितनी देर", "कितना समय लगेगा", "इंतज़ार", "इंतजार", "प्रतीक्षा"],
+    "en": ["How long is the wait?", "The demo estimate is 20–30 minutes after check-in at Neurology. This is a simulated queue. Ask the desk for a live update."],
+    "hi": ["कितनी देर इंतज़ार करना होगा?", "इस डेमो में न्यूरोलॉजी में पंजीकरण के बाद अनुमानित प्रतीक्षा 20–30 मिनट है। सही समय के लिए काउंटर पर पूछें।"]
+  },
+  {
+    "id": "appointments",
+    "keywords": ["appointment", "appointments", "booking", "book a slot", "reschedule", "confirm my visit", "अ‍पॉइंटमेंट", "अपॉइंटमेंट", "अपॉइंटमेण्ट", "अपॉइंटमेंट बदल", "बुकिंग", "समय बदलना"],
+    "en": ["How do I manage an appointment?", "Open Reception during your visit to reserve a demo time, view it, confirm it or reschedule. Confirm the new time after a change. This demo cannot book a real hospital visit."],
+    "hi": ["अपॉइंटमेंट कैसे बदलें?", "जाँच के दौरान रिसेप्शन खोलें। वहाँ आप डेमो का समय चुन सकते हैं, देख सकते हैं, पुष्टि कर सकते हैं या बदल सकते हैं। नया समय चुनने पर फिर से पुष्टि करें। यहाँ असली बुकिंग नहीं होती।"]
+  },
+  {
+    "id": "hours",
+    "keywords": ["opening hours", "opd hours", "clinic hours", "timings", "working hours", "schedule", "what time", "open today", "when does", "कब खुल", "कब बंद", "कितने बजे", "समय सारणी"],
+    "en": ["What are the OPD hours?", "The demo Neurology OPD runs daily from 9 am to 5 pm IST. Appointment times are listed in Reception."],
+    "hi": ["ओपीडी कितने बजे खुलती है?", "डेमो न्यूरोलॉजी ओपीडी रोज़ सुबह 9 बजे से शाम 5 बजे तक भारतीय समय के अनुसार खुली है। रिसेप्शन में उपलब्ध समय देखें।"]
+  },
+  {
+    "id": "registration",
+    "keywords": ["registration", "register", "check in", "check-in", "reception desk", "front desk", "पंजीकरण", "रजिस्ट्रेशन", "रिसेप्शन", "पर्ची"],
+    "en": ["Where do I check in?", "Check in at the registration desk opposite the main entrance on the ground floor. Staff can look up your demo appointment reference."],
+    "hi": ["पंजीकरण कहाँ होता है?", "भूतल पर मुख्य प्रवेश द्वार के सामने पंजीकरण काउंटर है। वहाँ कर्मचारी आपका डेमो अपॉइंटमेंट नंबर देख सकते हैं।"]
+  },
+  {
+    "id": "pharmacy",
+    "keywords": ["pharmacy", "chemist", "medical store", "फ़ार्मेसी", "फार्मेसी", "दवा की दुकान"],
+    "en": ["Where is the pharmacy?", "The pharmacy is on the ground floor, to the right of registration, next to the main exit."],
+    "hi": ["फ़ार्मेसी कहाँ है?", "फ़ार्मेसी भूतल पर पंजीकरण काउंटर के दाईं ओर मुख्य निकास के पास है।"]
+  },
+  {
+    "id": "imaging",
+    "keywords": ["radiology", "mri", "ct scan", "imaging", "रेडियोलॉजी", "एमआरआई", "सीटी स्कैन"],
+    "en": ["Where is MRI and CT imaging?", "Radiology is on Level 1. Take Lift A, then follow the orange signs to the imaging desk."],
+    "hi": ["एमआरआई और सीटी स्कैन कहाँ होते हैं?", "रेडियोलॉजी पहली मंज़िल पर है। लिफ़्ट A से जाएँ और नारंगी संकेतों का अनुसरण करें।"]
+  },
+  {
+    "id": "access",
+    "keywords": ["wheelchair", "accessible", "interpreter", "language support", "व्हीलचेयर", "दुभाषिया", "अनुवादक"],
+    "en": ["Can I request a wheelchair or interpreter?", "Ask at the ground-floor help desk beside Lift B for wheelchair assistance, an accessible route or an interpreter."],
+    "hi": ["व्हीलचेयर या दुभाषिया कैसे मिलेगा?", "व्हीलचेयर, सुगम रास्ते या दुभाषिए के लिए भूतल पर लिफ़्ट B के पास सहायता काउंटर पर पूछें।"]
+  },
+  {
+    "id": "services",
+    "keywords": ["hospital services", "what services", "departments", "सुविधाएँ", "सेवाएँ", "सुविधाएं", "सेवाएं"],
+    "en": ["What services are available?", "The demo hospital has outpatient clinics, imaging, a pharmacy, registration and an accessibility desk. Choose a topic in Reception for directions."],
+    "hi": ["कौन सी सेवाएँ उपलब्ध हैं?", "डेमो अस्पताल में ओपीडी, जाँच केंद्र, फ़ार्मेसी, पंजीकरण और सहायता काउंटर हैं। रास्ता जानने के लिए रिसेप्शन में विषय चुनें।"]
+  }
+]

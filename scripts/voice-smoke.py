@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+import os
 import re
 import subprocess
 import wave
@@ -60,20 +61,20 @@ def seconds(audio):
 
 
 def words(text):
-    return re.findall(
-        r"[a-z]+", text.lower().replace("’", "'").replace("i've", "i have")
-    )
+    return re.findall(r"[a-z]+", text.lower().replace("’", "'").replace("i've", "i have"))
 
 
-def exercise(origin, clip):
+def exercise(origin, clip, full=False):
     # Direct HTTP connections ignore HTTP_PROXY and never follow redirects with a token.
     host = "127.0.0.1" if origin.hostname == "localhost" else origin.hostname
     token = None
 
-    def call(path, body=None, method="POST"):
+    def call(path, body=None, method="POST", *, bearer=None):
         headers = {}
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
+        if bearer is None:
+            bearer = token
+        if bearer:
+            headers["Authorization"] = f"Bearer {bearer}"
         if isinstance(body, bytes):
             headers["Content-Type"] = "audio/wav"
         elif body is not None:
@@ -86,6 +87,10 @@ def exercise(origin, clip):
                 response.status in (200, 201, 204),
                 f"{path} returned HTTP {response.status}",
             )
+            if response.status == 204:
+                return None
+            if path.endswith("/pdf"):
+                return response.read()
             if method == "DELETE":
                 check(response.status == 204, "Consent withdrawal failed")
                 return
@@ -99,6 +104,81 @@ def exercise(origin, clip):
 
     def turn(text):
         return call("turns", {"text": text, "turn_id": str(uuid4())})
+
+    def login(role):
+        key = f"OPD_{role.upper()}_PASSWORD"
+        password = os.environ.get(key)
+        check(password, f"Set {key} from the local demo environment.")
+        return call("auth/login", {"username": role, "password": password}, bearer="")[
+            "access_token"
+        ]
+
+    def complete_visit():
+        directions = turn("न्यूरोलॉजी विभाग कहाँ है?")
+        check(
+            "204" in directions["text"] and directions["field"] == "duration",
+            "Reception lost intake progress",
+        )
+        slots = call("appointments", method="GET")["slots"]
+        check(len(slots) >= 2, "This test needs two available demo slots.")
+        # Use the last slots to avoid crossing a half-hour boundary during this check.
+        reservation = call("appointments", {"starts_at": slots[-1]})["appointment"]
+        moved = call(
+            "appointments/reschedule",
+            {"starts_at": slots[-2], "previous": reservation["starts_at"]},
+        )["appointment"]
+        confirmed = call("appointments/confirm", {"starts_at": moved["starts_at"]})["appointment"]
+        check(
+            confirmed["confirmed"] and confirmed["id"] == reservation["id"],
+            "Appointment confirmation failed",
+        )
+        for answer in (
+            "one week",
+            "4",
+            "Rarely",
+            "No",
+            "No",
+            "Meera",
+            "35",
+            "Female",
+            "None",
+            "None",
+            "Skip",
+        ):
+            review = turn(answer)
+        check(review["field"] == "review" and "Meera" in review["text"], "Incomplete review")
+        doctor = login("doctor")
+        try:
+
+            def reports():
+                return call("reports", method="GET", bearer=doctor)
+
+            existing = {row["id"] for row in reports()}
+            check(turn("Confirm")["complete"], "Confirmation failed")
+            call("feedback", {"rating": 5, "comment": "Synthetic demonstration"})
+            new = [
+                row["id"]
+                for row in reports()
+                if row["name"] == "Meera" and row["id"] not in existing
+            ]
+            check(len(new) == 1, "Expected one confirmed report")
+            path = f"reports/{new[0]}"
+            report = call(path, method="GET", bearer=doctor)
+            check(
+                [(s["name"], s["severity"]) for s in report["symptoms"]]
+                == [("dizziness", 7), ("blurred vision", 4)],
+                "Report symptom mismatch",
+            )
+            check(
+                call(path + "/pdf", method="GET", bearer=doctor).startswith(b"%PDF-"),
+                "Expected PDF",
+            )
+            check(call(path + "/review", bearer=doctor)["reviewed_at"], "Review failed")
+            print(
+                "Reception, rescheduling, consented report, feedback, doctor review and PDF passed."
+            )
+        finally:
+            call("auth/logout", bearer=doctor)
 
     session = call("sessions", {"consent": True, "language": "en"})
     token = session["token"]
@@ -129,9 +209,7 @@ def exercise(origin, clip):
             "Expected the dizziness severity question and scale",
         )
         silence = call("speech/transcribe", wav(bytes(16000 * 2)))
-        check(
-            silence["repeat"] and not silence["text"], "Silence should request a repeat"
-        )
+        check(silence["repeat"] and not silence["text"], "Silence should request a repeat")
         check(
             call("language", {"language": "en"}) == prompt,
             "Silence changed the question",
@@ -156,6 +234,8 @@ def exercise(origin, clip):
             second["field"] == "duration" and "blurred vision" in second["text"],
             "Blurred vision did not survive the follow-ups",
         )
+        if full:
+            complete_visit()
     finally:
         call("consent", method="DELETE")
     print("Meera, silence fallback, language switching and consent withdrawal passed.")
@@ -170,11 +250,14 @@ if __name__ == "__main__":
         type=Path,
         help="Synthetic Meera WAV, otherwise generated in Compose",
     )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Include reception, appointment, feedback and doctor review. Requires OPD_DOCTOR_PASSWORD.",
+    )
     args = parser.parse_args()
     check(
-        re.fullmatch(
-            r"http://(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?/?", args.origin
-        ),
+        re.fullmatch(r"http://(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?/?", args.origin),
         "Use a local HTTP kiosk origin",
     )
-    exercise(urlsplit(args.origin), args.wav.read_bytes() if args.wav else fixture())
+    exercise(urlsplit(args.origin), args.wav.read_bytes() if args.wav else fixture(), args.full)

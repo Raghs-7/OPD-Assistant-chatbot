@@ -9,7 +9,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="OPD_", extra="ignore", hide_input_in_errors=True)
 
-    provider: Literal["ollama", "rules"] = "ollama"
+    provider: Literal["ollama", "rules", "hosted"] = "ollama"
+    hosted_endpoint: HttpUrl | None = None
+    hosted_model: str | None = Field(default=None, min_length=1, max_length=120)
+    hosted_token: SecretStr | None = Field(default=None, min_length=1)
     speech_url: HttpUrl = HttpUrl("http://localhost:8001")
     ollama_url: HttpUrl = HttpUrl("http://localhost:11434")
     ollama_model: str = Field(default="llama3.2:3b", min_length=1, max_length=100)
@@ -27,6 +30,21 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_storage(self) -> "Settings":
+        if self.provider == "hosted":
+            url = self.hosted_endpoint
+            if (
+                not url
+                or url.scheme != "https"
+                or url.username
+                or url.password
+                or url.query
+                or url.fragment
+                or not self.hosted_token
+                or not self.hosted_model
+            ):
+                raise ValueError(
+                    "Hosted inference requires an HTTPS endpoint, model and private token."
+                )
         if not self.in_memory:
             if not self.database_url.get_secret_value().startswith("postgresql+psycopg://"):
                 raise ValueError("Use a PostgreSQL connection for durable storage.")

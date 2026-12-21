@@ -34,7 +34,8 @@ def require(*roles: str) -> Callable[..., Awaitable[Actor]]:
                 event(
                     actor,
                     request.scope["endpoint"].__name__,
-                    request.path_params.get("report_id"),
+                    request.path_params.get("report_id")
+                    or request.path_params.get("appointment_id"),
                     "denied",
                 )
             )

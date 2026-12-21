@@ -241,12 +241,13 @@ test("withdrawal requires confirmation and can be retried after a network error"
   const user = await begin();
   api
     .mockResolvedValueOnce(Response.json(prompt("Report ready.", "complete")))
+    .mockResolvedValueOnce(Response.json({ channels: [] }))
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(noContent());
   await user.type(input(), "Confirm{Enter}");
   await user.click(button("Withdraw consent"));
   await user.click(button("Cancel"));
-  expect(api).toHaveBeenCalledTimes(2);
+  expect(api).toHaveBeenCalledTimes(3);
   await user.click(button("Withdraw consent"));
   await user.click(button("Withdraw and delete"));
   expect(screen.getByRole("alert")).toHaveTextContent(

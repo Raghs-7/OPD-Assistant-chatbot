@@ -1,0 +1,19 @@
+# Acceptance checks
+
+All inputs are synthetic. The checks below cover the screening and reception demo. They do not validate clinical accuracy, privacy compliance or safe deployment.
+
+| Scenario | Observed outcome | Reproducible check |
+| --- | --- | --- |
+| Ravi describes frequent headaches and dizziness | Both symptoms were retained. Headache follow-ups offered four frequency options, accepted three times per week and recorded severity 7/10. A correction to 5/10 left dizziness unchanged. | [Kiosk browser tests](../frontend/e2e/screening.spec.ts), [intake API tests](../backend/tests/integration/test_api.py) |
+| Doctor review | Confirmed reports contained separate frequency, severity, duration and note fields, plus the profile and history. The PDF downloaded and the first review timestamp was preserved. An urgent interruption produced a partial report. | [Doctor integration tests](../backend/tests/integration/test_doctor.py) and [browser flow](../frontend/e2e/doctor.spec.ts) |
+| Protected storage | The assigned doctor could read the report. Other roles and a second doctor could not. Tampering failed closed. Withdrawal and retention cleanup removed dependent records. | [Storage tests](../backend/tests/integration/test_storage.py), [encryption tests](../backend/tests/unit/test_encryption.py) and [PostgreSQL assertions](../scripts/verify-storage.sql) |
+| Hindi to English | “मुझे सिर दर्द हो रहा है।” led to a Hindi onset question. “It's been three days now.” led to an English headache severity question. A manual switch kept the same question. | [Language tests](../backend/tests/integration/test_languages.py) and [mobile flow](../frontend/e2e/screening.spec.ts) |
+| Meera speaks, checks and corrects | Synthetic English audio matched all 14 normalized words. A silent recording requested a repeat without advancing. The patient could edit the draft, hear both languages and continue with blurred vision. | [Combined CPU demo](../scripts/voice-smoke.py), [browser capture](../frontend/e2e/voice.spec.ts) and [speech results](speech-evaluation.md) |
+| Reception | A directions request preserved the pending question. Staff moved a reserved slot, the patient reconfirmed it, and a competing reservation was rejected. The staff schedule used references only. | [Reception browser flow](../frontend/e2e/reception.spec.ts) and [booking tests](../backend/tests/integration/test_appointments.py) |
+| Optional integrations | A hosted provider was called only for eligible, opted-in input in the mocked test. Both notification adapters required separate authorization and sent generic content to a fixed test destination. No real provider was contacted by these tests. | [Hosted tests](../backend/tests/integration/test_hosted.py) and [notification tests](../backend/tests/integration/test_notifications.py) |
+
+## Combined run
+
+Follow [the quick start](../README.md#quick-start), then run [the integrated demo](../README.md#run-the-integrated-demo). It uses the real CPU speech worker, PostgreSQL and the same HTTP routes as the browser. It exercises a Hindi reception question between clinical answers, changes a reservation, submits feedback, verifies the report against expected symptom scores, downloads a PDF in memory, marks it reviewed and withdraws the test consent.
+
+In local Compose verification, the directory, screening, booking, report, PDF, feedback and withdrawal checks passed with deterministic text extraction. The PostgreSQL schema matched Alembic revision `0002`. A separate live Ollama check with Llama 3.2 3B correctly recognized direct headache and dizziness descriptions but returned no supported label for “I feel like the floor is moving.” It remains a clarification case. See [the labeled English baseline](evaluation.md) for the measured extraction and report results.

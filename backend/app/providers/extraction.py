@@ -4,7 +4,7 @@ import asyncio
 from typing import Protocol
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from app.services.screening import extract_symptoms
 
@@ -40,6 +40,19 @@ SYSTEM_PROMPT = (
 )
 
 
+def _validated(raw: str, text: str) -> list[str]:
+    result = Extraction.model_validate_json(raw)
+    # Never interpolate model-written prose into clinical questions.
+    return list(
+        dict.fromkeys(
+            item.label.casefold()
+            for item in result.symptoms
+            if item.evidence.casefold() in text.casefold()
+            and extract_symptoms(item.label) == [item.label.casefold()]
+        )
+    )
+
+
 class OllamaExtractor:
     def __init__(self, client: httpx.AsyncClient, model: str, timeout: float) -> None:
         self.client = client
@@ -65,18 +78,54 @@ class OllamaExtractor:
                     response.raise_for_status()
                     try:
                         raw = response.json()["message"]["content"]
-                        result = Extraction.model_validate_json(raw)
+                        return _validated(raw, text)
                     except (ValueError, KeyError, TypeError):
                         continue
-                    # Never interpolate model-written prose into clinical questions.
-                    return list(
-                        dict.fromkeys(
-                            item.label.casefold()
-                            for item in result.symptoms
-                            if item.evidence.casefold() in text.casefold()
-                            and extract_symptoms(item.label) == [item.label.casefold()]
-                        )
-                    )
         except (TimeoutError, httpx.HTTPError):
             pass
         return []
+
+
+class HostedExtractor:
+    """Optional HTTPS chat-completions provider. One request per eligible turn."""
+
+    def __init__(
+        self, client: httpx.AsyncClient, endpoint: str, model: str, token: SecretStr, timeout: float
+    ) -> None:
+        self.client = client
+        self.endpoint = endpoint
+        self.model = model
+        self.token = token
+        self.timeout = timeout
+        self._slots = asyncio.Semaphore(2)
+
+    async def suggest(self, text: str) -> list[str]:
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": text},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "symptoms",
+                    "strict": True,
+                    "schema": Extraction.model_json_schema(),
+                },
+            },
+            "max_tokens": 384,
+            "temperature": 0,
+        }
+        try:
+            async with asyncio.timeout(self.timeout), self._slots:
+                response = await self.client.post(
+                    self.endpoint,
+                    json=payload,
+                    headers={"Authorization": f"Bearer {self.token.get_secret_value()}"},
+                    follow_redirects=False,
+                )
+                response.raise_for_status()
+                return _validated(response.json()["choices"][0]["message"]["content"], text)
+        except (TimeoutError, httpx.HTTPError, IndexError, KeyError, ValueError, TypeError):
+            return []

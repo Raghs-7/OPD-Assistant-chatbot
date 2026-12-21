@@ -17,6 +17,7 @@ from app.services.conversation import Intake, advance, needs_extraction, opening
 from app.services.conversation.prompts import current
 from app.services.languages import PACKS, canonical, detect, localize, warning_for
 from app.services.queue import ReportQueue
+from app.services.reception import lookup
 from app.services.reports import build_report
 
 
@@ -31,6 +32,7 @@ class SessionError(Exception):
 class Visit:
     expires: float
     language: str = "en"
+    hosted_consent: bool = False
     id: UUID = field(default_factory=uuid4)
     consent_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     intake: Intake = field(default_factory=Intake)
@@ -52,8 +54,11 @@ class Sessions:
         capacity: int,
         security: Security,
         reports: ReportQueue,
+        *,
+        hosted: bool = False,
     ) -> None:
         self.extractor = extractor
+        self.hosted = hosted
         self.reports = reports
         self.security = security
         self.ttl = ttl
@@ -65,17 +70,23 @@ class Sessions:
         for key in [k for k, visit in self._visits.items() if visit.expires <= now]:
             del self._visits[key]
 
-    async def start(self, consent: bool, language: str = "en") -> SessionCreated:
+    async def start(
+        self, consent: bool, language: str = "en", hosted_consent: bool = False
+    ) -> SessionCreated:
         if not consent:
             raise SessionError(422, "Your consent is required to begin screening.")
         self.cleanup()
         if len(self._visits) >= self.capacity:
             raise SessionError(503, "No screening slots available. Please ask staff for help.")
-        visit = Visit(language=language, expires=monotonic() + self.ttl)
+        visit = Visit(
+            language=language,
+            hosted_consent=self.hosted and hosted_consent,
+            expires=monotonic() + self.ttl,
+        )
         token = self.security.patient_token(visit.id)
         self._visits[_digest(token)] = visit
         try:
-            await self.reports.accept(visit.id, visit.consent_at)
+            await self.reports.accept(visit.id, visit.consent_at, hosted=visit.hosted_consent)
         except BaseException:
             self._visits.pop(_digest(token), None)
             self.security.revoke(token)
@@ -143,6 +154,7 @@ class Sessions:
             intake = visit.intake.model_copy(deep=True)
             language = detect(turn.text, visit.language)
             warning = warning_for(turn.text, language, intake)
+            text = canonical(turn.text, language, intake)
             if warning:
                 reply = Response(
                     language=language, text=warning, field="complete", complete=True, urgent=True
@@ -156,10 +168,18 @@ class Sessions:
                     field="complete",
                     complete=True,
                 )
+            elif answer := lookup(turn.text, text, language, intake):
+                # Reception is a detour. Redisplay the same outstanding question and choices.
+                prompt = localize(current(intake), intake, language)
+                prompt.text = f"{answer}\n\n{prompt.text}"
+                reply = Response(language=language, **prompt.model_dump())
             else:
                 suggestions = []
-                text = canonical(turn.text, language, intake)
-                if language == "en" and needs_extraction(intake, text):
+                if (
+                    (not self.hosted or visit.hosted_consent)
+                    and language == "en"
+                    and needs_extraction(intake, text)
+                ):
                     suggestions = await self.extractor.suggest(turn.text)
                     self.get(token)
                 prompt = localize(advance(intake, text, suggestions), intake, language)

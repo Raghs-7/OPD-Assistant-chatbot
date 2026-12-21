@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.115,<1",
     "numpy>=2,<3",
     "uvicorn>=0.34,<1",
+    "vosk==0.3.45",
 ]
 
 [dependency-groups]

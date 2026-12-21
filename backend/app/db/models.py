@@ -69,3 +69,16 @@ class Rating(Base):
     )
     rating: Mapped[int]
     ciphertext: Mapped[bytes]
+
+
+class Appointment(Base):
+    """Anonymous OPD booking. One patient per slot and one booking per consent."""
+
+    __tablename__ = "appointments"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    consent_id: Mapped[UUID] = mapped_column(
+        ForeignKey("consents.id", ondelete="CASCADE"), unique=True
+    )
+    starts_at: Mapped[datetime] = mapped_column(unique=True)
+    confirmed: Mapped[bool] = mapped_column(default=False)

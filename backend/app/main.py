@@ -9,8 +9,11 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.api.appointments import router as appointments_router
 from app.api.auth import router as auth_router
 from app.api.doctor import router as doctor_router
+from app.api.notifications import router as notifications_router
+from app.api.reception import router as reception_router
 from app.api.routes import router
 from app.api.speech import router as speech_router
 from app.core.config import Settings
@@ -18,7 +21,7 @@ from app.core.encryption import RecordCipher, RecordIntegrityError
 from app.core.security import Security
 from app.db.engine import make_engine
 from app.db.models import Base
-from app.providers.extraction import Extractor, OllamaExtractor, RulesOnly
+from app.providers.extraction import Extractor, HostedExtractor, OllamaExtractor, RulesOnly
 from app.providers.speech import LocalSpeech, SpeechUnavailable
 from app.services.queue import ReportQueue
 from app.services.sessions import SessionError, Sessions
@@ -49,11 +52,22 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
             ) as voice_client,
         ):
             app.state.speech = LocalSpeech(voice_client)
-            provider: Extractor = extractor or (
-                OllamaExtractor(client, config.ollama_model, config.inference_timeout)
-                if config.provider == "ollama"
-                else RulesOnly()
-            )
+            provider: Extractor
+            if extractor is not None:
+                provider = extractor
+            elif config.provider == "ollama":
+                provider = OllamaExtractor(client, config.ollama_model, config.inference_timeout)
+            elif config.provider == "hosted":
+                assert config.hosted_endpoint and config.hosted_token and config.hosted_model
+                provider = HostedExtractor(
+                    client,
+                    str(config.hosted_endpoint),
+                    config.hosted_model,
+                    config.hosted_token,
+                    config.inference_timeout,
+                )
+            else:
+                provider = RulesOnly()
             engine = make_engine(config)
             try:
                 if config.in_memory:
@@ -65,7 +79,12 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
                     await security.seed(db)
                 queue = ReportQueue(factory, RecordCipher(config))
                 store = Sessions(
-                    provider, config.session_ttl_seconds, config.max_sessions, security, queue
+                    provider,
+                    config.session_ttl_seconds,
+                    config.max_sessions,
+                    security,
+                    queue,
+                    hosted=config.provider == "hosted",
                 )
                 app.state.sessions = store
                 app.state.db = factory
@@ -126,6 +145,9 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
         }
 
     app.include_router(router)
+    app.include_router(reception_router)
+    app.include_router(appointments_router)
+    app.include_router(notifications_router)
     app.include_router(speech_router)
     app.include_router(auth_router)
     app.include_router(doctor_router)

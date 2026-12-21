@@ -49,7 +49,10 @@ export function authorized(token: string, onExpired: () => void) {
     try {
       return await request(path, {
         ...options,
-        headers: { Authorization: "Bearer " + token },
+        headers: {
+          Authorization: "Bearer " + token,
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+        },
       });
     } catch (error) {
       if (error instanceof RequestError && error.status === 401) onExpired();

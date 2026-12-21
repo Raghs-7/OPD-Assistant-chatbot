@@ -23,6 +23,7 @@ class Language(Input):
 
 
 class Consent(Language):
+    hosted_consent: Annotated[bool, Field(strict=True)] = False
     language: str = "en"
     consent: Annotated[bool, Field(strict=True)]
 

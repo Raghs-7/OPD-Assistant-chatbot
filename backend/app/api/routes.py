@@ -32,7 +32,7 @@ type Token = Annotated[str, Depends(bearer)]
 
 @router.post("/sessions", status_code=201)
 async def start(body: Consent, store: Store) -> SessionCreated:
-    return await store.start(body.consent, body.language)
+    return await store.start(body.consent, body.language, body.hosted_consent)
 
 
 @router.post("/language")

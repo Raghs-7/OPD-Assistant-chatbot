@@ -30,18 +30,18 @@ const en = {
     ],
     [
       "How your answers are used",
-      "This service uses your answers to ask follow-up questions and prepare a summary. A local AI model may help recognize symptoms. Reports and feedback are kept for up to 24 hours. Reports and comments are encrypted. The assigned doctor can read your completed or urgent report. Staff can see the number of ratings and the average score.",
+      "This service uses your answers to ask follow-up questions and prepare a summary. AI can suggest symptoms for you to confirm. Demo bookings, reports and feedback are kept for up to 24 hours. Reports and comments are encrypted. The assigned doctor can read your completed or urgent report. Staff can manage appointments by reference and see the number of ratings and the average score.",
     ],
     [
       "How to withdraw consent",
-      "End an unfinished screening to clear your answers. After a completed or urgent screening, choose Withdraw consent before clearing the chat to delete the report and feedback. Clearing the chat alone leaves submitted reports available. Audit logs record access and deletion without your answers.",
+      "End an unfinished screening to clear your answers. After a completed or urgent screening, choose Withdraw consent before clearing the chat to delete the report, feedback and booking. Clearing the chat alone leaves submitted reports available. Audit logs record access and deletion without your answers.",
     ],
   ],
   gotIt: "Got it",
   eyebrow: "Pre-visit screening",
   title: ["Let’s get ready", "for your visit."],
   intro:
-    "I’ll ask a few questions about your symptoms and health history. You can review and change your answers before finishing.",
+    "Tell me about your symptoms and health history. You can review your answers before you finish.",
   time: "About 5 minutes",
   chat: "Text or voice",
   readAloud: "Read aloud",
@@ -57,7 +57,7 @@ const en = {
   ttsFailed: "Read aloud is unavailable. You can continue by text.",
   fictional: "Use fictional details only.",
   consent:
-    "I agree to screening, sharing my completed or urgent report with the assigned doctor and storing my report and feedback for up to 24 hours.",
+    "I agree to screening, sharing my completed or urgent report with the assigned doctor and storing my report, feedback and any demo booking for up to 24 hours.",
   start: "Start screening",
   starting: "Starting…",
   privacy: "You can withdraw consent before clearing the chat.",
@@ -76,7 +76,7 @@ const en = {
   unconfirmed:
     "This screen has been cleared. We couldn’t confirm that the session ended on the server. Inactive sessions expire automatically.",
   withdrawn:
-    "Consent withdrawn. Your screening and feedback have been deleted.",
+    "Consent withdrawn. Your screening, feedback and any booking have been deleted.",
   withdrawalExpired:
     "Your session ended. We couldn’t confirm deletion. Please contact staff.",
   invalid: "Please check your answer and try again.",
@@ -98,9 +98,9 @@ const en = {
   endTitle: "End this screening?",
   withdrawTitle: "Withdraw consent?",
   endBody:
-    "This withdraws your consent and clears your screening and feedback. You’ll need to start again if you return.",
+    "This withdraws your consent and clears your screening, feedback and any booking. You’ll need to start again if you return.",
   withdrawBody:
-    "This deletes your screening, report and feedback from the demo and clears your chat. Access logs and any previously downloaded copies remain.",
+    "This deletes your screening, report, feedback and any booking from the demo and clears your chat. Access logs and any previously downloaded copies remain.",
   deleteFailed: "We couldn’t confirm deletion. Please retry or contact staff.",
   keep: "Keep chatting",
   cancel: "Cancel",
@@ -148,11 +148,11 @@ const hi: typeof en = {
     ],
     [
       "आपकी जानकारी का उपयोग",
-      "आपके जवाबों के आधार पर आगे के सवाल पूछे जाते हैं और एक सारांश तैयार किया जाता है। लक्षण पहचानने के लिए स्थानीय एआई मॉडल की मदद ली जा सकती है। रिपोर्ट और फ़ीडबैक अधिकतम 24 घंटे तक रखे जाते हैं। रिपोर्ट और टिप्पणियाँ एन्क्रिप्ट की जाती हैं। आपके लिए नियुक्त डॉक्टर आपकी पूरी रिपोर्ट या आपातकालीन रिपोर्ट पढ़ सकते हैं। स्टाफ़ रेटिंग की संख्या और औसत अंक देख सकता है।",
+      "आपके जवाबों के आधार पर आगे के सवाल पूछे जाते हैं और एक सारांश तैयार किया जाता है। एआई लक्षण सुझा सकता है। इन्हें शामिल करने से पहले आपकी पुष्टि ली जाएगी। रिपोर्ट, फ़ीडबैक और डेमो बुकिंग अधिकतम 24 घंटे तक रखे जाते हैं। रिपोर्ट और टिप्पणियाँ एन्क्रिप्ट की जाती हैं। आपके लिए नियुक्त डॉक्टर आपकी पूरी रिपोर्ट या आपातकालीन रिपोर्ट पढ़ सकते हैं। स्टाफ़ अपॉइंटमेंट नंबर से बुकिंग संभाल सकता है। स्टाफ़ रेटिंग की संख्या और औसत अंक देख सकता है।",
     ],
     [
       "सहमति कैसे वापस लें",
-      "जाँच के दौरान चैट समाप्त करने से आपके जवाब हट जाते हैं। जाँच पूरी होने या आपातकालीन सूचना मिलने पर रिपोर्ट और फ़ीडबैक हटाने के लिए चैट साफ़ करने से पहले ‘सहमति वापस लें’ चुनें। केवल चैट साफ़ करने पर रिपोर्ट नहीं हटती। किसने रिकॉर्ड देखा या हटाया, इसकी जानकारी लॉग में रहती है। इसमें आपके जवाब शामिल नहीं होते।",
+      "जाँच के दौरान चैट समाप्त करने से आपके जवाब हट जाते हैं। जाँच पूरी होने या आपातकालीन सूचना मिलने पर रिपोर्ट, फ़ीडबैक और बुकिंग हटाने के लिए चैट साफ़ करने से पहले ‘सहमति वापस लें’ चुनें। केवल चैट साफ़ करने पर रिपोर्ट नहीं हटती। किसने रिकॉर्ड देखा या हटाया, इसकी जानकारी लॉग में रहती है। इसमें आपके जवाब शामिल नहीं होते।",
     ],
   ],
   gotIt: "ठीक है",
@@ -175,7 +175,7 @@ const hi: typeof en = {
   ttsFailed: "अभी सवाल सुनाया नहीं जा सकता। आप लिखकर जारी रख सकते हैं।",
   fictional: "केवल काल्पनिक जानकारी दें।",
   consent:
-    "मैं प्रारंभिक जाँच, अपनी पूरी रिपोर्ट या आपातकालीन रिपोर्ट नियुक्त डॉक्टर से साझा करने और रिपोर्ट व फ़ीडबैक अधिकतम 24 घंटे तक रखने के लिए सहमत हूँ।",
+    "मैं प्रारंभिक जाँच, अपनी पूरी रिपोर्ट या आपातकालीन रिपोर्ट नियुक्त डॉक्टर से साझा करने और रिपोर्ट, फ़ीडबैक और डेमो बुकिंग अधिकतम 24 घंटे तक रखने के लिए सहमत हूँ।",
   start: "जाँच शुरू करें",
   starting: "जाँच शुरू हो रही है…",
   privacy: "चैट साफ़ करने से पहले आप सहमति वापस ले सकते हैं।",
@@ -191,7 +191,8 @@ const hi: typeof en = {
   expired: "आपका सत्र समाप्त हो गया है। आपकी गोपनीयता के लिए स्क्रीन साफ़ कर दी गई है।",
   unconfirmed:
     "स्क्रीन साफ़ कर दी गई है। सर्वर पर सत्र समाप्त होने की पुष्टि नहीं हो सकी। निष्क्रिय सत्र अपने आप समाप्त हो जाते हैं।",
-  withdrawn: "सहमति वापस ले ली गई है। जाँच की जानकारी और फ़ीडबैक हटा दिए गए हैं।",
+  withdrawn:
+    "सहमति वापस ले ली गई है। जाँच की जानकारी, फ़ीडबैक और बुकिंग हटा दिए गए हैं।",
   withdrawalExpired:
     "सत्र समाप्त हो गया है। जानकारी हटने की पुष्टि नहीं हो सकी। कृपया स्टाफ़ से संपर्क करें।",
   invalid: "कृपया अपना जवाब जाँचें और फिर कोशिश करें।",
@@ -212,9 +213,9 @@ const hi: typeof en = {
   endTitle: "जाँच समाप्त करें?",
   withdrawTitle: "सहमति वापस लें?",
   endBody:
-    "आपकी सहमति वापस ले ली जाएगी और जाँच की जानकारी व फ़ीडबैक हटा दिए जाएँगे। लौटने पर आपको फिर से शुरुआत करनी होगी।",
+    "आपकी सहमति वापस ले ली जाएगी और जाँच की जानकारी, फ़ीडबैक और बुकिंग हटा दिए जाएँगे। लौटने पर आपको फिर से शुरुआत करनी होगी।",
   withdrawBody:
-    "इस डेमो से जाँच की जानकारी, रिपोर्ट और फ़ीडबैक हटा दिए जाएँगे और चैट साफ़ हो जाएगी। रिकॉर्ड देखने से जुड़े लॉग और पहले डाउनलोड की गई प्रतियाँ बनी रहेंगी।",
+    "इस डेमो से जाँच की जानकारी, रिपोर्ट, फ़ीडबैक और बुकिंग हटा दिए जाएँगे और चैट साफ़ हो जाएगी। रिकॉर्ड देखने से जुड़े लॉग और पहले डाउनलोड की गई प्रतियाँ बनी रहेंगी।",
   deleteFailed:
     "जानकारी हटने की पुष्टि नहीं हो सकी। कृपया फिर कोशिश करें या स्टाफ़ से संपर्क करें।",
   keep: "चैट जारी रखें",

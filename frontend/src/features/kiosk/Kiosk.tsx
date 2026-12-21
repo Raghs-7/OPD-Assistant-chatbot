@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   CircleHelp,
+  CalendarDays,
   Info,
   PanelsTopLeft,
   Stethoscope,
@@ -10,15 +11,19 @@ import { Modal } from "../../components/Modal";
 import type { Language, Session } from "../../api/screening";
 import { Screening } from "./Screening";
 import { Welcome } from "./Welcome";
+import { Reception } from "../reception/Reception";
+import { desk } from "../reception/copy";
 import { copy } from "./copy";
 
 export function Kiosk() {
-  const [{ session, notice, language }, setVisit] = useState<{
+  const [{ session, notice, language, urgent }, setVisit] = useState<{
     session: Session | null;
     notice: string;
+    urgent?: boolean;
     language: Language;
   }>({ session: null, notice: "", language: "en" });
   const [help, setHelp] = useState(false);
+  const [reception, setReception] = useState(false);
   const [team, setTeam] = useState(false);
   const t = copy[language];
 
@@ -35,17 +40,23 @@ export function Kiosk() {
       // A late response for a previous visitor must never clear a new chat.
       setVisit((visit) =>
         visit.session === session
-          ? { ...visit, session: null, notice: message }
+          ? { ...visit, session: null, notice: message, urgent: false }
           : visit,
       );
       setHelp(false);
+      setReception(false);
     },
     [session],
   );
 
-  function choose(language: Language) {
+  const expired = useCallback(() => clear(t.expired), [clear, t]);
+
+  function choose(language: Language, urgent = false) {
+    if (urgent) setReception(false);
     setVisit((visit) =>
-      visit.session === session ? { ...visit, language, notice: "" } : visit,
+      visit.session === session
+        ? { ...visit, language, notice: "", urgent }
+        : visit,
     );
   }
 
@@ -59,17 +70,27 @@ export function Kiosk() {
           </div>
           <span className="department">{t.department}</span>
           <div className="ml-auto flex items-center">
-            <span className={session ? "demo" : "demo max-sm:hidden!"}>
-              {t.demo}
-            </span>
+            <span className="demo max-sm:hidden!">{t.demo}</span>
+            {!urgent && (
+              <button
+                className="text-btn desk-button"
+                aria-haspopup="dialog"
+                onClick={() => setReception(true)}
+              >
+                <CalendarDays size={18} />
+                {desk[language].reception}
+              </button>
+            )}
             {!session && (
               <button
-                className="text-btn ml-2"
+                className="text-btn team-button"
+                aria-label={t.team}
+                title={t.team}
                 aria-haspopup="dialog"
                 onClick={() => setTeam(true)}
               >
                 <Users size={17} />
-                {t.team}
+                <span>{t.team}</span>
               </button>
             )}
             <button
@@ -85,7 +106,7 @@ export function Kiosk() {
       </header>
       {session ? (
         <Screening
-          helpOpen={help}
+          helpOpen={help || reception}
           session={session}
           onClear={clear}
           onLanguage={choose}
@@ -105,6 +126,15 @@ export function Kiosk() {
         <Info size={17} />
         <span>{t.disclaimer}</span>
       </footer>
+      {reception && (
+        <Reception
+          key={language}
+          language={language}
+          token={session?.token}
+          onClose={() => setReception(false)}
+          onExpired={expired}
+        />
+      )}
       {team && (
         <Modal
           title={t.teamTitle}

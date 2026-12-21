@@ -19,7 +19,8 @@ from app.engines import (
     Transcript,
     decode,
 )
-from app.model import MODEL_DIR
+from app.hindi import HindiFallback
+from app.model import HINDI_DIR, MODEL_DIR
 
 
 class Message(BaseModel):
@@ -30,7 +31,7 @@ class Message(BaseModel):
 
 def create_app(asr: Recognizer | None = None, tts: Synthesizer | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    recognizer = asr or LocalWhisper(MODEL_DIR)
+    recognizer = asr or HindiFallback(LocalWhisper(MODEL_DIR), HINDI_DIR)
     speaker = tts or ESpeak()
     inference = BoundedSemaphore(1)
     synthesis = BoundedSemaphore(2)

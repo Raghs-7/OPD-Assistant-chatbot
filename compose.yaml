@@ -1,7 +1,10 @@
 name: neurocare
 services:
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_OPD_PROVIDER: ${OPD_PROVIDER:-ollama}
     ports:
       - "${OPD_BIND:-127.0.0.1}:${OPD_PORT:-8080}:8080"
     depends_on:
@@ -27,6 +30,19 @@ services:
       OPD_PREVIOUS_KEYS:
       OPD_JWT_SECRET: ${OPD_JWT_SECRET:?Run ./scripts/setup-env.sh first}
       OPD_SPEECH_URL: http://speech:8001
+      OPD_HOSTED_ENDPOINT:
+      OPD_HOSTED_MODEL:
+      OPD_HOSTED_TOKEN:
+      OPD_NOTIFY_ENABLED: ${OPD_NOTIFY_ENABLED:-false}
+      OPD_NOTIFY_SMTP_HOST:
+      OPD_NOTIFY_SMTP_PORT:
+      OPD_NOTIFY_SMTP_USER:
+      OPD_NOTIFY_SMTP_PASSWORD:
+      OPD_NOTIFY_EMAIL_TO:
+      OPD_NOTIFY_WHATSAPP_TOKEN:
+      OPD_NOTIFY_WHATSAPP_PHONE_ID:
+      OPD_NOTIFY_WHATSAPP_TO:
+      OPD_NOTIFY_WHATSAPP_VERSION:
       OPD_PROVIDER: ${OPD_PROVIDER:-ollama}
       OPD_DOCTOR_PASSWORD: ${OPD_DOCTOR_PASSWORD:?Run ./scripts/setup-env.sh first}
       OPD_OLLAMA_URL: http://ollama:11434

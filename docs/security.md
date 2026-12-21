@@ -8,12 +8,17 @@ This project demonstrates controls with fictional patients. Running the stack do
 | --- | --- | --- |
 | Visit state, text replies, bearer sessions | API and browser memory. Patient token authorizes a single visit. | 15 minutes of inactivity, explicit clear, or restart. Patient token has a one-hour hard limit. |
 | Report JSON including name, age, gender, symptoms, history and urgent quote | PostgreSQL ciphertext. Only the assigned doctor can list, view, review or export. | 24 hours from consent, earlier on withdrawal or administrator deletion. |
-| Feedback | One rating per consent, encrypted free text. Staff and administrators see aggregate metrics. | Same as report. Explicitly clearing an unfinished visit deletes the feedback and consent. |
+| Appointment | Random booking and consent IDs, UTC slot and confirmation status remain visible to PostgreSQL. Staff and administrators use the anonymous booking reference in the schedule. | Up to 24 hours from consent. Withdrawal, deleting the associated report or expiry removes the appointment. |
+| Feedback | One rating per consent, encrypted free text. Staff and administrators see aggregate metrics. | Same as report. Withdrawal removes feedback and consent. Session end without a booking or report removes them too. |
 | Consent and operational metadata | Random IDs, acceptance time, notice version, expiry, assignment, timestamps and numeric ratings remain visible to the database. | Same as report. Expired rows are excluded from clinical and usage queries. A task deletes expired records every 30 seconds while running. |
 | Audit events | Actor, role, action, time, record UUID, outcome. Administrator can inspect the latest 200. No names, answers, passwords or tokens. | 30 days. Subject to the same cleanup schedule. These IDs can be linkable, so protect the log. |
 | PDF | Generated in memory. The requesting device owns the downloaded file. | Outside server deletion. Remove local copies after testing. |
 
-The notice is a demo agreement. Use **Withdraw consent** while the visit is active to delete its consent and dependent report and feedback. Clearing a completed chat signs out the kiosk while keeping the submitted report. Administrative deletion requires a report UUID and leaves an audit event. Expiry or deletion cannot erase external copies, backups or past disclosures.
+The notice is a demo agreement. Use **Withdraw consent** while the visit is active to delete its consent and dependent booking, report and feedback. Clearing a completed chat signs out the kiosk while keeping the submitted report and booking. A new kiosk visit cannot resume an old booking. Administrative deletion requires a report UUID and leaves an audit event. Expiry or deletion cannot erase external copies, backups or past disclosures.
+
+## Optional data flows
+
+The base installation does not require cloud inference or delivery. Hosted symptom extraction requires deployment configuration and separate per-visit consent. Any submitted free text can identify someone. Email and WhatsApp require deployment configuration, a preconfigured test recipient, an eligible nonurgent report and a separate request for each channel. Messages contain only a generic demo notice. A local withdrawal cannot recall external requests or delivery metadata. See [inference](architecture.md#optional-hosted-inference) and [notification settings](notifications.md).
 
 ## Access and keys
 

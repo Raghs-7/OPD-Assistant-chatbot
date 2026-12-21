@@ -24,12 +24,13 @@ import { copy } from "./copy";
 import { LanguagePicker } from "./LanguagePicker";
 import { useSpeech } from "./speech/useSpeech";
 import { VoiceStatus } from "./speech/VoiceStatus";
+import { Notifications } from "./Notifications";
 import { Feedback } from "./Feedback";
 
 interface Props {
   session: Session;
   helpOpen: boolean;
-  onLanguage: (language: Language) => void;
+  onLanguage: (language: Language, urgent?: boolean) => void;
   onClear: (message?: string) => void;
 }
 
@@ -198,7 +199,7 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
       ]);
       speech.clearAlert();
       setPrompt(next);
-      onLanguage(next.language);
+      onLanguage(next.language, next.urgent);
       setAnswer(null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return onClear(expired);
@@ -352,6 +353,9 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
               </button>
             )}
           </div>
+        )}
+        {done && !prompt.urgent && (
+          <Notifications token={token} language={language} />
         )}
         {done ? (
           <div className="flex flex-col gap-1 sm:flex-row-reverse sm:gap-4">

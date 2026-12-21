@@ -24,6 +24,7 @@ export function Welcome({
   const t = copy[language];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const hosted = useRef<HTMLInputElement>(null);
   const consent = useRef<HTMLInputElement>(null);
 
   async function start(event: FormEvent) {
@@ -37,7 +38,7 @@ export function Welcome({
     setPending(true);
     setError("");
     try {
-      onStart(await screening.start(language));
+      onStart(await screening.start(language, hosted.current?.checked));
     } catch {
       setPending(false);
       setError(t.unavailable);
@@ -92,6 +93,16 @@ export function Welcome({
                 <strong>{t.fictional}</strong> {t.consent}
               </span>
             </label>
+            {import.meta.env.VITE_OPD_PROVIDER === "hosted" && (
+              <label className="consent mt-3">
+                <input type="checkbox" ref={hosted} disabled={pending} />
+                <span>
+                  {language === "hi"
+                    ? "वैकल्पिक। मेरे अपरिचित लक्षणों का अंग्रेज़ी विवरण बाहरी एआई सेवा को भेजने की अनुमति है। इसके बिना भी जाँच जारी रहेगी।"
+                    : "Optional. Allow unfamiliar English symptom descriptions to go to an external AI provider. You can continue without sharing."}
+                </span>
+              </label>
+            )}
             {error && (
               <p role="alert" id="start-error" className="error">
                 {error}

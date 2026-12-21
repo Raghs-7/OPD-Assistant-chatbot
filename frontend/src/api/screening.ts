@@ -50,8 +50,14 @@ async function request(
 }
 
 export const screening = {
-  start: async (language: Language): Promise<Session> =>
-    (await request("sessions", { consent: true, language })).json(),
+  start: async (language: Language, hostedConsent = false): Promise<Session> =>
+    (
+      await request("sessions", {
+        consent: true,
+        language,
+        ...(hostedConsent && { hosted_consent: true }),
+      })
+    ).json(),
   changeLanguage: async (token: string, language: Language): Promise<Prompt> =>
     (await request("language", { language }, token)).json(),
   respond: async (token: string, answer: Answer): Promise<Prompt> =>

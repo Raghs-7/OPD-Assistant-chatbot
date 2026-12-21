@@ -3,6 +3,7 @@ WORKDIR /web
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+ARG VITE_OPD_PROVIDER=ollama
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
