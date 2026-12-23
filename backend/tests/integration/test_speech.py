@@ -66,12 +66,12 @@ def test_meera_audio_draft_then_send_and_speak_current_question(visit):
     played = client.post(TTS)
     assert played.headers["content-type"] == "audio/wav" and played.content == mono()
     assert played.headers["cache-control"] == "no-store"
-    assert "What symptoms" in engine.calls[-1][0]
+    assert "in your own words" in engine.calls[-1][0]
     prompt = say(client, draft["text"])
     assert prompt["field"] == "severity" and "dizziness" in prompt["text"]
     assert client.post(TTS).status_code == 200
     assert engine.calls[-1] == (prompt["text"], "en")
-    for text in ("6", "Rarely", "No"):
+    for text in ("6", "Rarely"):
         prompt = say(client, text)
     assert "blurred vision" in prompt["text"]
     client.post(f"{API}/language", json={"language": "hi"})
@@ -111,12 +111,14 @@ def test_review_does_not_read_private_fields_aloud(visit):
         "Rarely",
         "No",
         "No",
-        "Meera",
-        "35",
-        "Female",
         "None",
         "None",
         "Skip",
+        "Skip",
+        "No",
+        "Meera",
+        "35",
+        "Female",
     ]:
         prompt = say(client, text)
     assert "Meera" in prompt["text"]

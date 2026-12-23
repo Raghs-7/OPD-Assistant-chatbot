@@ -4,13 +4,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.interview.state import Interview
+
 type Frequency = Literal["Rarely", "Occasionally", "Frequently", "All the time"]
 type SymptomField = Literal["duration", "severity", "frequency", "notes"]
 type ProfileField = Literal["name", "age", "gender", "history", "medications", "lifestyle"]
 type Slot = (
     SymptomField
     | ProfileField
-    | Literal["symptoms", "other_symptoms", "review", "edit", "complete"]
+    | Literal["symptoms", "other_symptoms", "review", "edit", "complete", "followup"]
 )
 
 
@@ -70,6 +72,7 @@ class Intake(BaseModel):
     lifestyle: str | None = None
     questions: list[Question] = Field(default_factory=_initial_questions)
     retries: int = 0
+    interview: Interview | None = None
     suggestions: list[str] = Field(default_factory=list)
 
     @property

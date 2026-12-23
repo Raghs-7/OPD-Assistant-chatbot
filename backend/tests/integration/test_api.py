@@ -18,8 +18,8 @@ def client():
         yield c
 
 
-def start(client):
-    result = client.post(f"{API}/sessions", json={"consent": True})
+def start(client, *, interview=True):
+    result = client.post(f"{API}/sessions", json={"consent": True, "interview": interview})
     assert result.status_code == 201
     assert result.headers["cache-control"] == "no-store"
     assert result.json()["prompt"]["field"] == "symptoms"
@@ -39,8 +39,8 @@ def test_requires_explicit_consent(client, body):
     assert client.post(f"{API}/sessions", json=body).status_code == 422
 
 
-def test_ravi_full_screening(client):
-    headers = start(client)
+def test_ravi_legacy_form_client(client):
+    headers = start(client, interview=False)
     first = send(client, headers, "I have been having frequent headaches and dizziness.").json()
     assert first["choices"] == ["Rarely", "Occasionally", "Frequently", "All the time"]
     assert "headache" in first["text"]
@@ -149,7 +149,7 @@ def test_safety_runs_before_model_and_works_during_followup():
 def test_unknown_suggestions_require_confirmation():
     model = Stub()
     with TestClient(create_app(extractor=model)) as client:
-        headers = start(client)
+        headers = start(client, interview=False)
         phrase = "The ground is moving beneath me"
         prompt = send(client, headers, phrase).json()
         assert "dizziness" in prompt["choices"]
@@ -185,11 +185,11 @@ def test_socket_rejects_invalid_session_or_origin(client):
 
 async def test_deleted_visit_cannot_be_resurrected_by_delayed_model():
     class Interrupted:
-        async def suggest(self, text):
+        async def read(self, text, topic, context):
             assert (await client.delete(f"{API}/sessions", headers=headers)).status_code == 204
-            return ["dizziness"]
+            return None
 
-    app = create_app(extractor=Interrupted())
+    app = create_app(reader=Interrupted())
     async with (
         app.router.lifespan_context(app),
         httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,

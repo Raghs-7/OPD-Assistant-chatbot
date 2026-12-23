@@ -76,7 +76,7 @@ def test_switch_is_per_visit_and_never_consumes_an_answer(client):
         "Frequently",
         "All the time",
     ]
-    assert turn(client, first, "Occasionally")["field"] == "notes"
+    assert turn(client, first, "Occasionally")["field"] == "followup"
     assert turn(client, second, "I have a headache")["field"] == "duration"
 
 
@@ -85,8 +85,7 @@ def test_two_symptoms_keep_separate_questions_and_units_across_languages(client)
     first = turn(client, patient, "मुझे ३ दिन से चक्कर आ रहे हैं और धुंधला दिखता है।")
     assert first["field"] == "severity" and "चक्कर" in first["text"]
     assert turn(client, patient, "७/१०")["field"] == "frequency"
-    assert turn(client, patient, "हफ़्ते में ३ बार")["field"] == "notes"
-    second = turn(client, patient, "नहीं")
+    second = turn(client, patient, "हफ़्ते में ३ बार")
     assert second["field"] == "duration" and "धुंधला" in second["text"]
     followup = turn(client, patient, "Since yesterday")
     assert followup["field"] == "severity" and "blurred vision" in followup["text"]
@@ -98,7 +97,7 @@ def test_model_suggestions_are_translated_without_implicit_confirmation():
             return ["dizziness", "headache"]
 
     with TestClient(create_app(extractor=Suggestions())) as client:
-        patient = start(client)
+        patient = start(client, interview=False)
         result = turn(client, patient, "The ground is moving beneath me")
         assert "dizziness" in result["choices"]
         translated = switch(client, patient, "hi")
@@ -168,7 +167,7 @@ def test_hindi_review_correction_and_confirmation_preserve_original_patient_deta
     with TestClient(app) as client:
         login = client.post(f"{API}/auth/login", json={"username": "doctor", "password": password})
         doctor = {"Authorization": "Bearer " + login.json()["access_token"]}
-        patient = start(client, language="hi")
+        patient = start(client, language="hi", interview=False)
         for answer, field in (
             ("मुझे सिर दर्द हो रहा है।", "duration"),
             ("तीन दिन से", "severity"),

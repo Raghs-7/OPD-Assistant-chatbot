@@ -22,6 +22,7 @@ from app.core.security import Security
 from app.db.engine import make_engine
 from app.db.models import Base
 from app.providers.extraction import Extractor, HostedExtractor, OllamaExtractor, RulesOnly
+from app.providers.history import HistoryReader, Reader
 from app.providers.speech import LocalSpeech, SpeechUnavailable
 from app.services.queue import ReportQueue
 from app.services.sessions import SessionError, Sessions
@@ -36,7 +37,12 @@ async def expire_visits(sessions: Sessions) -> None:
             await sessions.reports.cleanup()
 
 
-def create_app(settings: Settings | None = None, extractor: Extractor | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    extractor: Extractor | None = None,
+    *,
+    reader: Reader | None = None,
+) -> FastAPI:
     config = settings or Settings()
 
     @asynccontextmanager
@@ -85,6 +91,7 @@ def create_app(settings: Settings | None = None, extractor: Extractor | None = N
                     security,
                     queue,
                     hosted=config.provider == "hosted",
+                    reader=reader or HistoryReader(client, config),
                 )
                 app.state.sessions = store
                 app.state.db = factory

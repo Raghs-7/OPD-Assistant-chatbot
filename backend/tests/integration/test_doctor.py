@@ -30,8 +30,12 @@ def authorized():
         yield client, bearer(auth.json()["access_token"])
 
 
-def begin(client):
-    return bearer(client.post(f"{API}/sessions", json={"consent": True}).json()["token"])
+def begin(client, *, interview=True):
+    return bearer(
+        client.post(f"{API}/sessions", json={"consent": True, "interview": interview}).json()[
+            "token"
+        ]
+    )
 
 
 def turns(client, patient, *answers):
@@ -60,7 +64,7 @@ def test_doctor_access_isolated_and_revocable(authorized):
 
 def test_ravi_snapshot_after_review_and_clear(authorized):
     client, doctor = authorized
-    patient = begin(client)
+    patient = begin(client, interview=False)
     prompt, _ = turns(
         client,
         patient,

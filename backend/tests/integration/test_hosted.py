@@ -35,7 +35,8 @@ def test_external_consent_is_per_visit():
     with TestClient(create_app(hosted(), adapter)) as client:
         for opt_in in (False, True):
             begin = client.post(
-                "/api/v1/sessions", json={"consent": True, "hosted_consent": opt_in}
+                "/api/v1/sessions",
+                json={"consent": True, "hosted_consent": opt_in, "interview": False},
             )
             headers = {"Authorization": "Bearer " + begin.json()["token"]}
             for text in ("Where is Neurology?", phrase, "I have slurred speech"):
@@ -83,3 +84,33 @@ async def test_hosted_schema_and_evidence_filter():
             client, str(settings.hosted_endpoint), settings.hosted_model, settings.hosted_token, 1
         )
         assert await provider.suggest(phrase) == ["dizziness"]
+
+
+def test_adaptive_interview_hosted_requires_consent_and_excludes_controls():
+    class Capture:
+        def __init__(self):
+            self.answers = []
+
+        async def read(self, text, topic, context):
+            self.answers.append(text)
+            return None
+
+    reader = Capture()
+    with TestClient(create_app(hosted(), reader=reader)) as client:
+        for share in [False, True]:
+            result = client.post(
+                "/api/v1/sessions", json={"consent": True, "hosted_consent": share}
+            )
+            headers = {"Authorization": "Bearer " + result.json()["token"]}
+            for text in (
+                "I have headaches",
+                "Where is Neurology?",
+                "Review now",
+                "My speech is slurred",
+            ):
+                result = client.post(
+                    "/api/v1/turns", headers=headers, json={"text": text, "turn_id": str(uuid4())}
+                )
+                assert result.status_code == 200
+            assert result.json()["urgent"]
+            assert reader.answers == (["I have headaches"] if share else [])

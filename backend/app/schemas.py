@@ -23,6 +23,7 @@ class Language(Input):
 
 
 class Consent(Language):
+    interview: Annotated[bool, Field(strict=True)] = True
     hosted_consent: Annotated[bool, Field(strict=True)] = False
     language: str = "en"
     consent: Annotated[bool, Field(strict=True)]
@@ -36,6 +37,9 @@ class Turn(Input):
 class Response(Prompt):
     language: str = "en"
     urgent: bool = False
+    interview: bool = False
+    preparation: list[str] = Field(default_factory=list)
+    limited: bool = False
 
 
 class SessionCreated(BaseModel):

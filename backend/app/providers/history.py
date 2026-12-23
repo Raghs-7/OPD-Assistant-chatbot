@@ -125,9 +125,65 @@ class HistoryReader:
         self._slots = asyncio.Semaphore(2)
 
     async def read(self, text: str, topic: str, context: str) -> Reading | None:
-        cfg = self.config
-        if cfg.provider == "rules":
+        if self.config.provider == "rules":
             return None
+        result = None
+        try:
+            async with asyncio.timeout(self.config.inference_timeout):
+                result = await self._extract(text, topic, context)
+                if result and context and self.config.provider != "hosted":
+                    await self._separate(result)
+        except TimeoutError:
+            pass
+        return result
+
+    async def _separate(self, result: Reading) -> None:
+        """Recheck one merged history span, within the original local inference budget.
+
+        A small model often copies a whole sentence under the first category.
+        Only split when an independent reading supports a different type of fact.
+        No additional network disclosure is allowed for the opt-in hosted adapter.
+        """
+        for index, fact in enumerate(result.facts):
+            if fact.kind not in {"visit", "history", "test"}:
+                continue
+            pieces = re.split(
+                r"(?<=[.!?।;])\s+|\s+(?:and|but|then|और|फिर|लेकिन)\s+",
+                fact.text,
+                maxsplit=1,
+                flags=re.I,
+            )
+            if len(pieces) != 2 or min(len(p.split()) for p in pieces) < 3:
+                continue
+            left, right = pieces
+            if any(f.text in right for f in result.facts if f is not fact):
+                continue
+            extra = await self._extract(right, "treatment", "")
+            if extra:
+                additions = [
+                    item
+                    for item in extra.facts
+                    if item.kind != fact.kind
+                    and item.kind
+                    in {
+                        "visit",
+                        "test",
+                        "history",
+                        "treatment",
+                        "response",
+                        "recurrence",
+                        "medications",
+                    }
+                ]
+                if additions and len(result.facts) + len(additions) <= 20:
+                    result.facts[index : index + 1] = [
+                        fact.model_copy(update={"text": left}),
+                        *additions,
+                    ]
+            break
+
+    async def _extract(self, text: str, topic: str, context: str) -> Reading | None:
+        cfg = self.config
         local = cfg.provider != "hosted"
         data = {"question_topic": topic, "answer": text}
         if local:
@@ -167,7 +223,7 @@ class HistoryReader:
                 },
             )
         try:
-            async with asyncio.timeout(cfg.inference_timeout), self._slots:
+            async with self._slots:
                 response = await self.client.post(
                     endpoint, json=payload, headers=headers, follow_redirects=False
                 )

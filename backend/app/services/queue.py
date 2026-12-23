@@ -35,12 +35,14 @@ class ReportQueue:
         self.db = db
         self.cipher = cipher
 
-    async def accept(self, visit: UUID, at: datetime, *, hosted: bool = False) -> None:
+    async def accept(
+        self, visit: UUID, at: datetime, *, hosted: bool = False, interview: bool = False
+    ) -> None:
         async with self.db.begin() as db:
             db.add(
                 ConsentRecord(
                     id=visit,
-                    notice="demo-v2-hosted" if hosted else "demo-v2",
+                    notice=("demo-v3" if interview else "demo-v2") + ("-hosted" if hosted else ""),
                     accepted_at=at,
                     expires_at=at + timedelta(hours=24),
                 )

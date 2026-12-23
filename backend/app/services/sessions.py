@@ -12,9 +12,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.security import Security
 from app.providers.extraction import Extractor
+from app.providers.history import Reader
 from app.schemas import Feedback, Response, SessionCreated, Turn
 from app.services.conversation import Intake, advance, needs_extraction, opening
 from app.services.conversation.prompts import current
+from app.services.interview.engine import respond
+from app.services.interview.questions import render
+from app.services.interview.state import Interview
 from app.services.languages import PACKS, canonical, detect, localize, warning_for
 from app.services.queue import ReportQueue
 from app.services.reception import lookup
@@ -56,9 +60,11 @@ class Sessions:
         reports: ReportQueue,
         *,
         hosted: bool = False,
+        reader: Reader | None = None,
     ) -> None:
         self.extractor = extractor
         self.hosted = hosted
+        self.reader = reader
         self.reports = reports
         self.security = security
         self.ttl = ttl
@@ -71,7 +77,11 @@ class Sessions:
             del self._visits[key]
 
     async def start(
-        self, consent: bool, language: str = "en", hosted_consent: bool = False
+        self,
+        consent: bool,
+        language: str = "en",
+        hosted_consent: bool = False,
+        interview: bool = True,
     ) -> SessionCreated:
         if not consent:
             raise SessionError(422, "Your consent is required to begin screening.")
@@ -86,15 +96,21 @@ class Sessions:
         token = self.security.patient_token(visit.id)
         self._visits[_digest(token)] = visit
         try:
-            await self.reports.accept(visit.id, visit.consent_at, hosted=visit.hosted_consent)
+            await self.reports.accept(
+                visit.id, visit.consent_at, hosted=visit.hosted_consent, interview=interview
+            )
         except BaseException:
             self._visits.pop(_digest(token), None)
             self.security.revoke(token)
             raise
+        if interview:
+            visit.intake.interview = Interview()
+            visit.last = render(visit.intake, language)
         return SessionCreated(
             token=token,
             session_ttl_seconds=self.ttl,
-            prompt=Response(
+            prompt=visit.last
+            or Response(
                 language=language, **localize(opening(), visit.intake, language).model_dump()
             ),
         )
@@ -135,9 +151,15 @@ class Sessions:
                 raise SessionError(409, "Screening has ended.")
             visit.language = language
             visit.expires = monotonic() + self.ttl
-            prompt = localize(current(visit.intake), visit.intake, language)
-            visit.last = Response(language=language, **prompt.model_dump())
+            visit.last = self.prompt(visit.intake, language)
             return visit.last
+
+    @staticmethod
+    def prompt(state: Intake, language: str) -> Response:
+        if state.interview:
+            return render(state, language)
+        prompt = localize(current(state), state, language)
+        return Response(language=language, **prompt.model_dump())
 
     async def turn(self, token: str, turn: Turn) -> Response:
         visit = self.get(token)
@@ -170,9 +192,12 @@ class Sessions:
                 )
             elif answer := lookup(turn.text, text, language, intake):
                 # Reception is a detour. Redisplay the same outstanding question and choices.
-                prompt = localize(current(intake), intake, language)
-                prompt.text = f"{answer}\n\n{prompt.text}"
-                reply = Response(language=language, **prompt.model_dump())
+                reply = self.prompt(intake, language)
+                reply.text = f"{answer}\n\n{reply.text}"
+            elif intake.interview:
+                reader = self.reader if not self.hosted or visit.hosted_consent else None
+                reply = await respond(intake, turn.text, language, reader)
+                self.get(token)
             else:
                 suggestions = []
                 if (

@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from weasyprint import HTML, URLFetcher  # type: ignore[import-untyped]
 
 from app.services.conversation import Intake, Symptom
+from app.services.interview.state import Observation
 
 _IST = timezone(timedelta(hours=5, minutes=30), "IST")
 _TEMPLATES = Environment(
@@ -39,6 +40,8 @@ class Report(ReportSummary):
     medications: str | None
     lifestyle: str | None
     urgent_reason: str | None
+    observations: list[Observation] = Field(default_factory=list)
+    clarify: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_urgency(self) -> "Report":
@@ -62,6 +65,10 @@ def build_report(intake: Intake, *, urgent_reason: str | None = None) -> Report:
         history=intake.history,
         medications=intake.medications,
         lifestyle=intake.lifestyle,
+        observations=[item.model_copy(deep=True) for item in intake.interview.observations]
+        if intake.interview
+        else [],
+        clarify=intake.interview.unresolved() if intake.interview else [],
         urgent=urgent_reason is not None,
         urgent_reason=urgent_reason,
     )

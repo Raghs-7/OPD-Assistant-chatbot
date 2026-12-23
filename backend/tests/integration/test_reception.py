@@ -76,16 +76,16 @@ def test_reception_never_takes_priority_over_urgent_signs(kiosk):
 def test_directory_requests_cannot_fill_in_clinical_notes(kiosk):
     for text in ("headache", "three days", "5", "Rarely"):
         prompt = say(kiosk, text)
-    assert prompt["field"] == "notes"
+    assert prompt["field"] == "followup"
     for text in (
         "How long will I have to wait?",
         "I would like to make an appointment",
         "I want to know the waiting time",
     ):
         response = say(kiosk, text)
-        assert response["field"] == "notes"
+        assert response["field"] == "followup"
         assert "20–30" in response["text"] or "Reception" in response["text"]
-    for text in ("after work", "No", "Skip", "Skip", "Skip", "None", "None", "Skip"):
+    for text in ("I went to a clinic after work", "Review now"):
         prompt = say(kiosk, text)
     assert prompt["field"] == "review" and "after work" in prompt["text"]
     assert "wait" not in prompt["text"] and "appointment" not in prompt["text"]

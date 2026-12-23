@@ -55,6 +55,11 @@
     }
     .label { font-weight: bold; }
     .answer, .urgent p { white-space: pre-line; }
+    .account .line { padding: 4pt 0; font-size: 9.5pt; }
+    .context { font-weight: bold; color: #214ca4; font-size: 9pt; margin-right: 4pt; }
+    .clarify { break-inside: avoid; border-left: 2pt solid #6c96ef; padding: 7pt 10pt; margin-top: 10pt; background: #f2f7ff; }
+    .clarify h2 { margin: 0; font-size: 10pt; }
+    .clarify ul { margin: 3pt 0 0; padding-left: 13pt; font-size: 9.5pt; }
     .missing { color: #5a6c84; font-size: 9pt; font-weight: normal; }
     .disclaimer {
       margin-top: 16pt;
@@ -102,8 +107,8 @@
     <tbody><tr><td>{{ fact(report.name) }}</td><td>{{ fact(report.age) }}</td><td>{{ fact(report.gender) }}</td></tr></tbody>
   </table>
 
-  <h2>Symptoms</h2>
   {% if report.symptoms %}
+  <h2>Symptoms</h2>
   <table class="symptoms">
     <colgroup><col style="width: 27%"><col style="width: 30%"><col style="width: 21%"><col></colgroup>
     <thead><tr><th>Symptom</th><th>Frequency</th><th>Severity</th><th>Duration</th></tr></thead>
@@ -122,19 +127,43 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}
+  {% elif not report.observations %}
+    <h2>Symptoms</h2>
     <p class="missing">No structured symptoms recorded.</p>
   {% endif %}
 
-  <h2>Additional notes</h2>
   {% for symptom in report.symptoms if symptom.notes %}
+    {% if loop.first %}<h2>Additional notes</h2>{% endif %}
     <div class="line">
       <span class="label">{{ symptom.name | capitalize }}</span>
       <p class="answer">{{ symptom.notes }}</p>
     </div>
-  {% else %}
-    <p class="missing">No additional notes recorded.</p>
   {% endfor %}
+
+  {% if report.observations %}
+  {% set labels = {
+    'description': 'Concern', 'course': 'Changes over time', 'episode': 'Episode',
+    'trigger': 'Trigger', 'impact': 'Daily impact', 'visit': 'Previous visit',
+    'test': 'Test or scan', 'treatment': 'Treatment tried', 'response': 'Response',
+    'recurrence': 'Recurrence', 'other': 'Other details'
+  } %}
+  <section class="account">
+    <h2>In the patient’s words</h2>
+    {% for item in report.observations %}
+      {% set context = [item.concern, item.treatment] | select | reject('equalto', item.text) | join(' · ') %}
+      <div class="line">
+        <span class="label">{{ labels[item.kind] }}</span>
+        <p class="answer">{% if context %}<span class="context">{{ context }}</span> {% endif %}“{{ item.text }}”</p>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if report.clarify %}
+  <section class="clarify">
+    <h2>Clarify with the patient</h2>
+    <ul>{% for detail in report.clarify %}<li>{{ detail }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
 
   <h2>Health history</h2>
   {% for label, value in [('Medical history', report.history), ('Medications', report.medications), ('Lifestyle', report.lifestyle)] %}
