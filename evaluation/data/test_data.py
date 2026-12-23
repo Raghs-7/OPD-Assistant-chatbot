@@ -46,7 +46,7 @@ class DatasetTests(unittest.TestCase):
             raw = data.encode()
             (self.root / f"raw/{name}.csv").write_bytes(raw)
             files.append((source, name, name, hashlib.sha256(raw).hexdigest()))
-        with patch.object(prepare, "FILES", files):
+        with patch.object(prepare, "FILES", files), patch.object(prepare, "verify_examples"):
             stats = prepare.prepare(offline=True)
         self.assertEqual(stats["empty_or_duplicate"], 1)
         self.assertEqual(stats["outside_intake"], 1)

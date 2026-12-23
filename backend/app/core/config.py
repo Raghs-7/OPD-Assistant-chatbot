@@ -9,14 +9,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="OPD_", extra="ignore", hide_input_in_errors=True)
 
-    provider: Literal["ollama", "rules", "hosted"] = "ollama"
+    provider: Literal["ollama", "rules", "hosted", "llamacpp"] = "ollama"
     hosted_endpoint: HttpUrl | None = None
     hosted_model: str | None = Field(default=None, min_length=1, max_length=120)
     hosted_token: SecretStr | None = Field(default=None, min_length=1)
     speech_url: HttpUrl = HttpUrl("http://localhost:8001")
     ollama_url: HttpUrl = HttpUrl("http://localhost:11434")
+    llamacpp_url: HttpUrl = HttpUrl("http://127.0.0.1:18084")
     ollama_model: str = Field(default="llama3.2:3b", min_length=1, max_length=100)
-    inference_timeout: float = Field(default=8, gt=0, le=60)
+    inference_timeout: float = Field(default=40, gt=0, le=45)
     session_ttl_seconds: int = Field(default=900, ge=60, le=3600)
     max_sessions: int = Field(default=128, ge=1, le=1024)
     doctor_password: SecretStr | None = Field(default=None, min_length=16, max_length=256)

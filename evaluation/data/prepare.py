@@ -115,6 +115,28 @@ def fingerprint(turns, role=None):
     return " ".join(re.findall(r"\w+", text.casefold()))
 
 
+def verify_examples(rows):
+    """Check each optional prompt example against the source turns before benchmarking."""
+    path = Path(__file__).resolve().parents[2] / "backend/app/providers/history_examples.json"
+    train = {row["id"]: row for row in rows["train"]}
+    unseen = [
+        turn["text"].casefold()
+        for split in ("validation", "test")
+        for row in rows[split]
+        for turn in row["turns"]
+        if turn["role"] == "patient"
+    ]
+    for example in json.loads(path.read_text(encoding="utf-8")):
+        key = example["source"]
+        answer = example["answer"]
+        if not any(t["role"] == "patient" and answer in t["text"] for t in train[key]["turns"]):
+            raise ValueError(f"Example no longer matches a patient reply in {key}")
+        if any(fact["text"] not in answer for fact in example["facts"]):
+            raise ValueError(f"Missing evidence in {key}")
+        if any(answer.casefold().rstrip(".") in line for line in unseen):
+            raise ValueError(f"Example repeated in held-out text: {key}")
+
+
 def prepare(offline=False):
     (ROOT / "raw").mkdir(mode=0o700, parents=True, exist_ok=True)
     ids, dialogues, patients = set(), set(), set()
@@ -153,6 +175,7 @@ def prepare(offline=False):
             )
             stats[f"{source}_{split}"] += 1
 
+    verify_examples(rows)
     for split, records in rows.items():
         with (ROOT / f"{split}.jsonl").open("w", encoding="utf-8") as out:
             for record in records:
