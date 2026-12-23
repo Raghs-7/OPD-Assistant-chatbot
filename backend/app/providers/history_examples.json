@@ -1,0 +1,84 @@
+[
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:113",
+    "answer": "I have hypertension but no diabetes.",
+    "facts": [
+      {
+        "kind": "history",
+        "text": "I have hypertension but no diabetes",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:613",
+    "answer": "My father had diabetes.",
+    "facts": [
+      {
+        "kind": "history",
+        "text": "My father had diabetes",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:452",
+    "answer": "I take Insulin.",
+    "facts": [
+      {
+        "kind": "medications",
+        "text": "I take Insulin",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:245",
+    "answer": "I took Nexium.",
+    "facts": [
+      {
+        "kind": "treatment",
+        "text": "I took Nexium",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:912",
+    "answer": "only a temporary relief.",
+    "facts": [
+      {
+        "kind": "response",
+        "text": "only a temporary relief",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:671",
+    "answer": "Throbbing pain.",
+    "facts": [
+      {
+        "kind": "complaint",
+        "text": "Throbbing pain",
+        "concern": ""
+      }
+    ]
+  },
+  {
+    "source": "mts:MTS-Dialog-TrainingSet:807",
+    "answer": "numb and tingling.",
+    "facts": [
+      {
+        "kind": "complaint",
+        "text": "numb",
+        "concern": ""
+      },
+      {
+        "kind": "complaint",
+        "text": "tingling",
+        "concern": ""
+      }
+    ]
+  }
+]
