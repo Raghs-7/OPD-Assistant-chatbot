@@ -8,6 +8,9 @@ export interface Prompt {
   choices: string[];
   complete: boolean;
   urgent: boolean;
+  interview?: boolean;
+  preparation?: string[];
+  limited?: boolean;
 }
 
 export interface Session {
@@ -33,6 +36,8 @@ async function request(
   token?: string,
 ): Promise<Response> {
   const closing = !payload;
+  // A local model may need to load into memory on the first turn.
+  const timeout = path === "turns" || path === "language" ? 55_000 : 20_000;
   const response = await fetch(`/api/v1/${path}`, {
     method: closing ? "DELETE" : "POST",
     headers: {
@@ -43,7 +48,7 @@ async function request(
     cache: "no-store",
     redirect: "error",
     keepalive: closing,
-    signal: AbortSignal.timeout(closing ? 5_000 : 20_000),
+    signal: AbortSignal.timeout(closing ? 5_000 : timeout),
   });
   if (!response.ok) throw new ApiError(response.status);
   return response;
@@ -55,6 +60,7 @@ export const screening = {
       await request("sessions", {
         consent: true,
         language,
+        interview: true,
         ...(hostedConsent && { hosted_consent: true }),
       })
     ).json(),

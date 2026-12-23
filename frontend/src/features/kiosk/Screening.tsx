@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Check,
   CircleAlert,
+  ClipboardCheck,
+  FolderOpen,
   LogOut,
   MessageSquareText,
   RotateCw,
@@ -81,6 +83,16 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
   const done = prompt.complete || prompt.urgent;
   const { token, session_ttl_seconds } = session;
   const opening = !messages.length && !answer && !done;
+  const canReview =
+    prompt.interview &&
+    !answer &&
+    !done &&
+    !["symptoms", "review", "edit"].includes(prompt.field) &&
+    !prompt.choices.includes(t.reviewNow);
+  const toBring =
+    !prompt.urgent && (prompt.field === "review" || prompt.complete)
+      ? prompt.preparation
+      : undefined;
   const speech = useSpeech(
     token,
     prompt,
@@ -89,6 +101,8 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
     setDraft,
   );
   const dictating = !!speech.stage;
+  const disableShortcut =
+    switching || dictating || closing || (prompt.interview && !!draft.trim());
 
   useEffect(() => {
     const idleLimit = (session_ttl_seconds ?? 900) * 1000;
@@ -227,7 +241,9 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
     ? t.urgent
     : prompt.complete
       ? t.complete
-      : stage(prompt.field, language);
+      : prompt.interview && ["symptoms", "followup"].includes(prompt.field)
+        ? t.story
+        : stage(prompt.field, language);
 
   return (
     <main className="screening panel">
@@ -306,17 +322,19 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
           <div className="opening">
             <img src="/brand.svg" alt="" width="54" height="54" />
             <h2>{prompt.text}</h2>
-            <p>{t.describe}</p>
-            <button
-              className="text-btn sample"
-              disabled={!!draft || switching || dictating}
-              onClick={() => {
-                setDraft(t.sample);
-                input.current?.focus();
-              }}
-            >
-              <SquarePen size={17} /> {t.fill}
-            </button>
+            <p>{prompt.interview ? t.inYourWords : t.describe}</p>
+            {!prompt.interview && (
+              <button
+                className="text-btn sample"
+                disabled={disableShortcut || !!draft}
+                onClick={() => {
+                  setDraft(t.sample);
+                  input.current?.focus();
+                }}
+              >
+                <SquarePen size={17} /> {t.fill}
+              </button>
+            )}
           </div>
         ) : prompt.urgent ? (
           <div role="alert" className="emergency">
@@ -324,7 +342,33 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
             <p>{prompt.text}</p>
           </div>
         ) : (
-          <Bubble language={language} user={false} text={prompt.text} />
+          <div className="current-turn">
+            <Bubble language={language} user={false} text={prompt.text} />
+            {prompt.limited && !done && (
+              <p className="limited-note">{t.limited}</p>
+            )}
+            {canReview && (
+              <button
+                className="text-btn review-now"
+                disabled={disableShortcut}
+                onClick={() => send(t.reviewNow)}
+              >
+                <ClipboardCheck size={17} /> {t.reviewNow}
+              </button>
+            )}
+            {!!toBring?.length && (
+              <section className="visit-prep" aria-label={t.bring}>
+                <h2>
+                  <FolderOpen size={21} /> {t.bring}
+                </h2>
+                <ul>
+                  {toBring.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
         {answer && <Bubble language={language} user text={answer.text} />}
         {busy && (
@@ -379,7 +423,7 @@ export function Screening({ helpOpen, session, onClear, onLanguage }: Props) {
               <div className={"choices " + prompt.field}>
                 {prompt.choices.map((option) => (
                   <button
-                    disabled={switching || dictating}
+                    disabled={disableShortcut}
                     key={option}
                     onClick={() => send(option)}
                   >

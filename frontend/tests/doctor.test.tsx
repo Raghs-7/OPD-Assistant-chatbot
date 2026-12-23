@@ -136,6 +136,59 @@ test("marks a report reviewed and clears clinical data on logout", async () => {
   expect(localStorage.length + sessionStorage.length).toBe(0);
 });
 
+test("the handoff links each treatment response to its concern and keeps pending details separate", async () => {
+  const report: Report = {
+    ...ravi,
+    symptoms: [],
+    observations: [
+      {
+        kind: "description",
+        text: "My fingers buzz.",
+        concern: null,
+        treatment: null,
+      },
+      {
+        kind: "visit",
+        text: "I saw a doctor twice",
+        concern: null,
+        treatment: null,
+      },
+      {
+        kind: "response",
+        text: "It lasted two hours",
+        concern: "Buzzing",
+        treatment: "An unknown tablet",
+      },
+      {
+        kind: "recurrence",
+        text: "It came back <b>yesterday</b>",
+        concern: "Buzzing",
+        treatment: null,
+      },
+    ],
+    clarify: ["Exact tablet name"],
+  };
+  fetcher
+    .mockResolvedValueOnce(access())
+    .mockResolvedValueOnce(Response.json([ravi]))
+    .mockResolvedValueOnce(Response.json(report));
+  await signIn();
+  const detail = within(await screen.findByRole("article"));
+  expect(detail.queryByText(/No symptoms recorded/)).toBeNull();
+  expect(detail.getByText("My fingers buzz.")).toBeVisible();
+  expect(detail.getByText("I saw a doctor twice")).toBeVisible();
+  expect(
+    detail.getByText("It lasted two hours").closest("dd"),
+  ).toHaveTextContent("Buzzing · An unknown tablet");
+  expect(detail.getByText("It came back <b>yesterday</b>")).toBeVisible();
+  expect(
+    detail.getByRole("region", { name: "Clarify with the patient" }),
+  ).toHaveTextContent("Exact tablet name");
+  expect(
+    screen.getByRole("complementary", { name: "Patient queue" }),
+  ).not.toHaveTextContent("Exact tablet name");
+});
+
 test("expired PDF authorization returns to sign-in", async () => {
   fetcher
     .mockResolvedValueOnce(access())

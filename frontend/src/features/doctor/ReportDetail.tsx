@@ -6,10 +6,48 @@ import {
   Printer,
   TriangleAlert,
 } from "lucide-react";
-import type { Report, Reports } from "./api";
+import type { Observation, Report, Reports } from "./api";
 import { timestamp } from "../team/timestamps";
 
 const missing = <span className="missing">Not recorded</span>;
+
+const labels: Record<Observation["kind"], string> = {
+  description: "Concern",
+  course: "Changes over time",
+  episode: "Episode",
+  trigger: "Trigger",
+  impact: "Daily impact",
+  visit: "Previous visit",
+  test: "Test or scan",
+  treatment: "Treatment tried",
+  response: "Response",
+  recurrence: "Recurrence",
+  other: "Other details",
+};
+
+function PatientAccount({ items }: { items: Observation[] }) {
+  return (
+    <>
+      <h3>In the patient’s words</h3>
+      <dl className="report-facts">
+        {items.map(({ kind, text, concern, treatment }, i) => {
+          const context = [concern, treatment]
+            .filter((detail) => detail && detail !== text)
+            .join(" · ");
+          return (
+            <div key={i}>
+              <dt>{labels[kind]}</dt>
+              <dd>
+                {context && <span className="observation-link">{context}</span>}
+                <q>{text}</q>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
+  );
+}
 
 function Symptoms({ items }: { items: Report["symptoms"] }) {
   return (
@@ -56,20 +94,20 @@ function Symptoms({ items }: { items: Report["symptoms"] }) {
       ) : (
         <p className="missing">No symptoms recorded before screening ended.</p>
       )}
-      <h3>Additional notes</h3>
-      {items.some((item) => item.notes) ? (
-        <dl className="report-facts">
-          {items
-            .filter((item) => item.notes)
-            .map((item, index) => (
-              <div key={index}>
-                <dt>{item.name}</dt>
-                <dd>{item.notes}</dd>
-              </div>
-            ))}
-        </dl>
-      ) : (
-        missing
+      {items.some((item) => item.notes) && (
+        <>
+          <h3>Additional notes</h3>
+          <dl className="report-facts">
+            {items
+              .filter((item) => item.notes)
+              .map((item, index) => (
+                <div key={index}>
+                  <dt>{item.name}</dt>
+                  <dd>{item.notes}</dd>
+                </div>
+              ))}
+          </dl>
+        </>
       )}
     </>
   );
@@ -181,7 +219,22 @@ export function ReportDetail({ api, id, onReviewed }: Props) {
           </div>
         </div>
       )}
-      <Symptoms items={report.symptoms} />
+      {(report.symptoms.length > 0 || !report.observations?.length) && (
+        <Symptoms items={report.symptoms} />
+      )}
+      {!!report.observations?.length && (
+        <PatientAccount items={report.observations} />
+      )}
+      {!!report.clarify?.length && (
+        <section className="clarify" aria-label="Clarify with the patient">
+          <h3>Clarify with the patient</h3>
+          <ul>
+            {report.clarify.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <h3>Health history</h3>
       <dl className="report-facts">
         <div>

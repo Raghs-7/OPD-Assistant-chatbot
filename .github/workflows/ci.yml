@@ -24,6 +24,7 @@ jobs:
       - run: uv run --frozen ruff format --check
       - run: uv run --frozen mypy app
       - run: uv run --frozen pytest
+      - run: python3 -m unittest discover -s ../evaluation/data
       - run: PYTHONPATH=. uv run --frozen python ../evaluation/evaluate.py && git diff --exit-code ../docs/evaluation.md
   speech:
     runs-on: ubuntu-latest

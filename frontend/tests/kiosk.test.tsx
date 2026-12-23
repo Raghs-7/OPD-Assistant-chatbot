@@ -22,12 +22,12 @@ function prompt(
     urgent: false,
   };
 }
-const start = () =>
+const start = (interview = false) =>
   Response.json(
     {
       token,
       session_ttl_seconds: 120,
-      prompt: prompt("What are your symptoms?"),
+      prompt: { ...prompt("What are your symptoms?"), interview },
     },
     { status: 201 },
   );
@@ -39,9 +39,9 @@ beforeEach(() => {
   render(<Kiosk />);
 });
 
-async function begin() {
+async function begin(interview = false) {
   const user = userEvent.setup();
-  api.mockResolvedValueOnce(start());
+  api.mockResolvedValueOnce(start(interview));
   await user.click(screen.getByRole("checkbox"));
   await user.click(button("Start screening"));
   expect(await screen.findByText("What are your symptoms?")).toBeVisible();
@@ -58,10 +58,97 @@ test("requires explicit consent before creating a session", async () => {
     "/api/v1/sessions",
     expect.objectContaining({
       method: "POST",
-      body: '{"consent":true,"language":"en"}',
+      body: '{"consent":true,"language":"en","interview":true}',
     }),
   );
   expect(sessionStorage.length + localStorage.length).toEqual(0);
+});
+
+test("an open story can go straight to review and a visit checklist without losing a draft", async () => {
+  const user = await begin(true);
+  const story = "My fingers buzz. I went to a clinic twice.";
+  const preparation = [
+    "Bring any previous prescriptions.",
+    "Bring your medication list.",
+  ];
+  const review = {
+    ...prompt("Please review. " + story, "review", ["Confirm"]),
+    interview: true,
+    preparation,
+  };
+  api
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("What changed after those visits?", "followup", ["Skip"]),
+        interview: true,
+        limited: true,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json(review))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("Thanks for sharing.", "complete"),
+        interview: true,
+        preparation,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ channels: [] }))
+    .mockResolvedValueOnce(noContent());
+  expect(screen.queryByRole("button", { name: "Review now" })).toBeNull();
+  expect(screen.queryByText(/sample answer/)).toBeNull();
+  await user.type(input(), story + "{Enter}");
+  expect(screen.getByRole("log")).toHaveTextContent("I kept your description");
+  await user.type(input(), "A detail");
+  expect(button("Review now")).toBeDisabled();
+  expect(button("Skip")).toBeDisabled();
+  await user.clear(input());
+  await user.click(button("Review now"));
+  expect(JSON.parse(String(api.mock.calls[2]?.[1]?.body)).text).toBe(
+    "Review now",
+  );
+  expect(screen.queryByRole("button", { name: "Review now" })).toBeNull();
+  const checklist = () =>
+    screen.getByRole("region", { name: "What to bring to your visit" });
+  for (const item of preparation) expect(checklist()).toHaveTextContent(item);
+  await user.click(button("Confirm"));
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  for (const item of preparation) expect(checklist()).toHaveTextContent(item);
+  await user.click(button("Finish and clear chat"));
+  expect(screen.queryByText(preparation[0]!)).toBeNull();
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+test("Hindi review is offered once and urgent guidance suppresses routine reminders", async () => {
+  const user = await begin(true);
+  const action = "अभी समीक्षा करें";
+  api
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("कब शुरू हुआ?", "followup", [action]),
+        language: "hi",
+        interview: true,
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        ...prompt("Seek emergency care now", "complete"),
+        urgent: true,
+        interview: true,
+        preparation: ["Routine visit checklist"],
+        limited: true,
+      }),
+    );
+  await user.type(input(), "मुझे चक्कर आते हैं।{Enter}");
+  expect(button(action)).toBeEnabled();
+  await user.type(
+    screen.getByRole("textbox"),
+    "I suddenly have slurred speech{Enter}",
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Seek emergency care now",
+  );
+  expect(screen.queryByText("Routine visit checklist")).toBeNull();
+  expect(screen.queryByText(/I kept your description/)).toBeNull();
 });
 
 test("Ravi can report symptoms and choose frequency and severity", async () => {
@@ -306,7 +393,9 @@ test("Hindi consent, help and feedback use the selected language", async () => {
   await user.click(button("जाँच शुरू करें"));
   expect(api).toHaveBeenCalledWith(
     "/api/v1/sessions",
-    expect.objectContaining({ body: '{"consent":true,"language":"hi"}' }),
+    expect.objectContaining({
+      body: '{"consent":true,"language":"hi","interview":true}',
+    }),
   );
   expect(screen.getByRole("log")).toHaveTextContent("आपको क्या परेशानी है?");
   await user.click(button("फ़ीडबैक"));

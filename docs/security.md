@@ -18,7 +18,7 @@ The notice is a demo agreement. Use **Withdraw consent** while the visit is acti
 
 ## Optional data flows
 
-The base installation does not require cloud inference or delivery. Hosted symptom extraction requires deployment configuration and separate per-visit consent. Any submitted free text can identify someone. Email and WhatsApp require deployment configuration, a preconfigured test recipient, an eligible nonurgent report and a separate request for each channel. Messages contain only a generic demo notice. A local withdrawal cannot recall external requests or delivery metadata. See [inference](architecture.md#optional-hosted-inference) and [notification settings](notifications.md).
+The base installation does not require cloud inference or delivery. Hosted interview extraction requires deployment configuration and separate per-visit consent. It can send each eligible clinical answer, including treatment and prior care, in a separate request. Any submitted free text can identify someone. Email and WhatsApp require deployment configuration, a preconfigured test recipient, an eligible nonurgent report and a separate request for each channel. Messages contain only a generic demo notice. A local withdrawal cannot recall external requests or delivery metadata. See [inference](architecture.md#optional-hosted-inference) and [notification settings](notifications.md).
 
 ## Access and keys
 

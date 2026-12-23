@@ -406,6 +406,56 @@ dialog::backdrop {
 .bubble:last-child {
   margin-bottom: 0;
 }
+.current-turn {
+  --inset: 46px;
+}
+.current-turn:not(:last-child) {
+  margin-bottom: 16px;
+}
+.current-turn .bubble {
+  margin-bottom: 0;
+}
+.limited-note {
+  color: var(--color-muted);
+  font-size: 0.89rem;
+  margin-top: 10px;
+}
+.limited-note,
+.visit-prep {
+  margin-left: var(--inset);
+  max-width: 66ch;
+}
+.review-now {
+  margin: 5px 0 0 calc(var(--inset) - 10px);
+  color: var(--color-brand);
+}
+.visit-prep {
+  margin-top: 14px;
+  border-left: 3px solid var(--color-brand);
+  padding: 3px 0 3px 18px;
+  overflow-wrap: anywhere;
+}
+.visit-prep h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.visit-prep h2 svg {
+  color: var(--color-brand);
+}
+.visit-prep ul {
+  list-style: disc;
+  padding-left: 19px;
+  margin-top: 8px;
+}
+.visit-prep li + li {
+  margin-top: 5px;
+}
+.visit-prep li::marker {
+  color: var(--color-brand);
+}
 .pending {
   font-size: 0.9rem;
   color: var(--color-muted);
@@ -642,6 +692,19 @@ dialog::backdrop {
   }
   .bubble img {
     width: 28px;
+  }
+  .current-turn {
+    --inset: 36px;
+  }
+  .visit-prep {
+    padding-left: 12px;
+    font-size: 0.94rem;
+  }
+  .visit-prep h2 {
+    font-size: 1rem;
+  }
+  .limited-note {
+    font-size: 0.83rem;
   }
   .bubble p,
   .emergency {

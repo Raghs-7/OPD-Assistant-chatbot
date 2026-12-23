@@ -21,8 +21,8 @@ const en = {
       "Use fictional details only. No doctor is monitoring this chat. In an emergency, seek immediate medical care.",
     ],
     [
-      "Describe your symptoms",
-      "Answer in English or Hindi. You can switch languages at any time. Use the suggested replies, skip follow-up questions or review your answers at the end.",
+      "Tell your story",
+      "Use English or Hindi and switch at any time. Describe what you’ve noticed, past visits and anything you’ve tried. It’s fine to skip a question or say you don’t remember. Choose Review now when you’re ready to check the summary.",
     ],
     [
       "Voice and privacy",
@@ -30,7 +30,7 @@ const en = {
     ],
     [
       "How your answers are used",
-      "This service uses your answers to ask follow-up questions and prepare a summary. AI can suggest symptoms for you to confirm. Demo bookings, reports and feedback are kept for up to 24 hours. Reports and comments are encrypted. The assigned doctor can read your completed or urgent report. Staff can manage appointments by reference and see the number of ratings and the average score.",
+      "This service can use AI to ask follow-up questions and organize your answers for the doctor. Check the summary for mistakes before sharing it. Demo bookings, reports and feedback are kept for up to 24 hours. Reports and comments are encrypted. The assigned doctor can read your completed or urgent report. Staff can manage appointments by reference and see the number of ratings and the average score.",
     ],
     [
       "How to withdraw consent",
@@ -41,7 +41,7 @@ const en = {
   eyebrow: "Pre-visit screening",
   title: ["Let’s get ready", "for your visit."],
   intro:
-    "Tell me about your symptoms and health history. You can review your answers before you finish.",
+    "Tell me what’s been happening. I’ll help you prepare a summary for your doctor and a list of what to bring.",
   time: "About 5 minutes",
   chat: "Text or voice",
   readAloud: "Read aloud",
@@ -67,6 +67,13 @@ const en = {
   about: "About you",
   history: "Health history",
   review: "Review answers",
+  reviewNow: "Review now",
+  story: "Your story",
+  inYourWords:
+    "Start anywhere. You can describe what you feel, what’s changed and anything you’ve already tried. Use English or Hindi.",
+  bring: "What to bring to your visit",
+  limited:
+    "I kept your description, but I may have missed details. Please check the summary before sharing it.",
   symptoms: "Symptoms",
   urgent: "Urgent assistance",
   complete: "Screening complete",
@@ -139,8 +146,8 @@ const hi: typeof en = {
       "केवल काल्पनिक जानकारी दें। कोई डॉक्टर इस चैट को लाइव नहीं देख रहा है। आपात स्थिति में तुरंत चिकित्सा सहायता लें।",
     ],
     [
-      "अपने लक्षण बताएँ",
-      "हिंदी या अंग्रेज़ी में जवाब दें। आप कभी भी भाषा बदल सकते हैं। आप दिए गए विकल्प चुन सकते हैं, आगे के सवाल छोड़ सकते हैं और अंत में अपने जवाब जाँच सकते हैं।",
+      "अपनी बात बताएँ",
+      "हिंदी या अंग्रेज़ी में अपनी परेशानी और पहले के इलाज के बारे में बताएँ। आप कभी भी भाषा बदल सकते हैं। अगर कुछ याद न हो तो बता दें या सवाल छोड़ दें। सारांश देखने के लिए ‘अभी समीक्षा करें’ चुनें।",
     ],
     [
       "आवाज़ और गोपनीयता",
@@ -148,7 +155,7 @@ const hi: typeof en = {
     ],
     [
       "आपकी जानकारी का उपयोग",
-      "आपके जवाबों के आधार पर आगे के सवाल पूछे जाते हैं और एक सारांश तैयार किया जाता है। एआई लक्षण सुझा सकता है। इन्हें शामिल करने से पहले आपकी पुष्टि ली जाएगी। रिपोर्ट, फ़ीडबैक और डेमो बुकिंग अधिकतम 24 घंटे तक रखे जाते हैं। रिपोर्ट और टिप्पणियाँ एन्क्रिप्ट की जाती हैं। आपके लिए नियुक्त डॉक्टर आपकी पूरी रिपोर्ट या आपातकालीन रिपोर्ट पढ़ सकते हैं। स्टाफ़ अपॉइंटमेंट नंबर से बुकिंग संभाल सकता है। स्टाफ़ रेटिंग की संख्या और औसत अंक देख सकता है।",
+      "आगे के सवाल पूछने और डॉक्टर के लिए सारांश बनाने में एआई की मदद ली जा सकती है। साझा करने से पहले सारांश जाँच लें। रिपोर्ट, फ़ीडबैक और डेमो बुकिंग अधिकतम 24 घंटे तक रखे जाते हैं। रिपोर्ट और टिप्पणियाँ एन्क्रिप्ट की जाती हैं। आपके लिए नियुक्त डॉक्टर आपकी पूरी रिपोर्ट या आपातकालीन रिपोर्ट पढ़ सकते हैं। स्टाफ़ अपॉइंटमेंट नंबर से बुकिंग संभाल सकता है। स्टाफ़ रेटिंग की संख्या और औसत अंक देख सकता है।",
     ],
     [
       "सहमति कैसे वापस लें",
@@ -159,7 +166,7 @@ const hi: typeof en = {
   eyebrow: "प्रारंभिक जाँच",
   title: ["आइए, मुलाक़ात", "की तैयारी करें।"],
   intro:
-    "आपसे आपके लक्षणों और स्वास्थ्य के बारे में कुछ सवाल पूछे जाएँगे। अंत में आप अपने जवाब जाँच और बदल सकते हैं।",
+    "अपनी परेशानी के बारे में बताएँ। आपके डॉक्टर के लिए एक सारांश और आपके लिए साथ लाने वाली चीज़ों की सूची तैयार होगी।",
   time: "लगभग 5 मिनट",
   chat: "लिखकर या बोलकर",
   readAloud: "सवाल सुनें",
@@ -184,6 +191,13 @@ const hi: typeof en = {
   about: "आपके बारे में",
   history: "स्वास्थ्य की जानकारी",
   review: "जवाब जाँचें",
+  reviewNow: "अभी समीक्षा करें",
+  story: "आपकी बात",
+  inYourWords:
+    "हिंदी या अंग्रेज़ी में अपनी बात बताएँ। आपको कैसा महसूस होता है, क्या बदला है और आपने अब तक क्या आज़माया है?",
+  bring: "डॉक्टर से मिलते समय क्या लाएँ",
+  limited:
+    "आपकी बात दर्ज हो गई है। कुछ जानकारी छूट सकती है। साझा करने से पहले सारांश ज़रूर जाँच लें।",
   symptoms: "लक्षण",
   urgent: "तुरंत सहायता लें",
   complete: "जाँच पूरी हुई",

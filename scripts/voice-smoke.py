@@ -80,7 +80,7 @@ def exercise(origin, clip, full=False):
         elif body is not None:
             headers["Content-Type"] = "application/json"
             body = json.dumps(body).encode()
-        with closing(HTTPConnection(host, origin.port, timeout=35)) as conn:
+        with closing(HTTPConnection(host, origin.port, timeout=55)) as conn:
             conn.request(method, f"/api/v1/{path}", body, headers)
             response = conn.getresponse()
             check(
@@ -132,20 +132,18 @@ def exercise(origin, clip, full=False):
             confirmed["confirmed"] and confirmed["id"] == reservation["id"],
             "Appointment confirmation failed",
         )
-        for answer in (
-            "one week",
-            "4",
-            "Rarely",
-            "No",
-            "No",
-            "Meera",
-            "35",
-            "Female",
-            "None",
-            "None",
-            "Skip",
-        ):
-            review = turn(answer)
+        check(turn("one week")["field"] == "severity", "Expected blurred vision severity")
+        check(turn("4")["field"] == "frequency", "Expected blurred vision frequency")
+        review = turn("Rarely")
+        # History questions depend on previous answers. Follow the actual prompt so
+        # declining optional details can never put a name into the wrong field.
+        profile = {"name": "Meera", "age": "35", "gender": "Female"}
+        for _ in range(14):
+            field = review["field"]
+            if field == "review":
+                break
+            check(field in {*profile, "followup"}, f"Unexpected interview field {field}")
+            review = turn(profile.get(field, "Skip"))
         check(review["field"] == "review" and "Meera" in review["text"], "Incomplete review")
         doctor = login("doctor")
         try:
@@ -228,8 +226,7 @@ def exercise(origin, clip, full=False):
         )
 
         check(turn("7")["field"] == "frequency", "Severity was not retained")
-        check(turn("Occasionally")["field"] == "notes", "Frequency was not retained")
-        second = turn("No")
+        second = turn("Occasionally")
         check(
             second["field"] == "duration" and "blurred vision" in second["text"],
             "Blurred vision did not survive the follow-ups",

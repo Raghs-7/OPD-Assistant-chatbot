@@ -98,8 +98,8 @@ export function Welcome({
                 <input type="checkbox" ref={hosted} disabled={pending} />
                 <span>
                   {language === "hi"
-                    ? "वैकल्पिक। मेरे अपरिचित लक्षणों का अंग्रेज़ी विवरण बाहरी एआई सेवा को भेजने की अनुमति है। इसके बिना भी जाँच जारी रहेगी।"
-                    : "Optional. Allow unfamiliar English symptom descriptions to go to an external AI provider. You can continue without sharing."}
+                    ? "वैकल्पिक। मैं अपने स्वास्थ्य संबंधी जवाब बाहरी एआई सेवा को एक-एक करके भेजने के लिए सहमत हूँ। इनमें निजी जानकारी हो सकती है। इसके बिना भी जाँच जारी रहेगी।"
+                    : "Optional. Allow an external AI provider to process my health answers one at a time. Each answer may include sensitive details. You can continue without sharing."}
                 </span>
               </label>
             )}

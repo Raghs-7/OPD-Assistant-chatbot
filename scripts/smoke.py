@@ -14,7 +14,7 @@ def call(path, body=None, token=None, method="POST"):
         headers["Authorization"] = f"Bearer {token}"
     data = json.dumps(body).encode() if body is not None else None
     request = Request(f"{base}/api/{path}", data, headers, method=method)
-    with urlopen(request, timeout=15) as response:
+    with urlopen(request, timeout=55) as response:
         return json.load(response) if response.status != 204 else None
 
 
@@ -36,23 +36,24 @@ if __name__ == "__main__":
             ("I have been having frequent headaches and dizziness.", "frequency"),
             ("3 times per week", "severity"),
             ("7/10", "duration"),
-            ("Three days", "notes"),
-            ("No", "duration"),
+            ("Three days", "duration"),
             ("A few days", "severity"),
             ("5", "frequency"),
-            ("Occasionally", "notes"),
-            ("No", "other_symptoms"),
-            ("No", "name"),
-            ("Ravi", "age"),
-            ("35", "gender"),
-            ("Male", "history"),
-            ("None", "medications"),
-            ("None", "lifestyle"),
-            ("Skip", "review"),
+            ("Occasionally", "followup"),
+            ("Review now", "review"),
         ]
     )
-    assert all(x in review["text"] for x in ["Ravi", "3 times per week", "7/10", "Dizziness"])
+    assert all(x in review["text"] for x in ["Headache", "3 times per week", "7/10", "Dizziness"])
     assert screen([("My face is drooping", "complete")])["urgent"]
-    switched = screen([("मुझे सिर दर्द हो रहा है।", "duration"), ("It's been three days now.", "severity")])
+    switched = screen(
+        [("मुझे सिर दर्द हो रहा है।", "duration"), ("It's been three days now.", "severity")]
+    )
     assert switched["language"] == "en" and "headache" in switched["text"]
+    story = screen(
+        [
+            ("My palms feel as if little motors are running under my skin.", "followup"),
+            ("Review now", "review"),
+        ]
+    )
+    assert "motors" in story["text"] and story["preparation"]
     print("Health, consent, Ravi intake, review, emergency alert and Hindi to English passed.")

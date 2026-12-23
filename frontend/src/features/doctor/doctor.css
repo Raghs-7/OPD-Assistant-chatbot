@@ -301,6 +301,29 @@
 .report-facts dd {
   white-space: pre-wrap;
 }
+.observation-link {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: #214ca4;
+}
+.clarify {
+  margin-top: 20px;
+  border-left: 3px solid #6c96ef;
+  padding: 12px 15px;
+  background: #f2f7ff;
+  break-inside: avoid;
+}
+.clarify h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.clarify ul {
+  padding-left: 18px;
+  list-style-type: disc;
+  font-size: 0.94rem;
+}
 .missing {
   color: var(--color-muted);
   font-size: 0.905rem;

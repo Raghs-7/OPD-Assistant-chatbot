@@ -10,6 +10,24 @@ export type Summary = {
   reviewed_at: string | null;
 };
 
+export type Observation = {
+  kind:
+    | "description"
+    | "course"
+    | "episode"
+    | "trigger"
+    | "impact"
+    | "visit"
+    | "test"
+    | "treatment"
+    | "response"
+    | "recurrence"
+    | "other";
+  text: string;
+  concern: string | null;
+  treatment: string | null;
+};
+
 export type Report = Summary & {
   symptoms: {
     name: string;
@@ -19,6 +37,8 @@ export type Report = Summary & {
     frequency_detail: string | null;
     notes: string | null;
   }[];
+  observations?: Observation[];
+  clarify?: string[];
   history: string | null;
   medications: string | null;
   lifestyle: string | null;

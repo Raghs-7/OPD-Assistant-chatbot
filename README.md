@@ -1,6 +1,6 @@
 # NeuroCare · Neurology OPD
 
-A bilingual neurology intake and reception demo. Patients can speak or type, switch between Hindi and English, review their answers and manage a simulated appointment. Doctors get a structured report with separate observations for each symptom. Staff see the schedule and aggregate feedback.
+NeuroCare helps patients explain what brought them to a neurology visit. They can speak or type in Hindi and English, add earlier consultations, tests, treatments and what changed, and check the handoff before sharing it. The doctor sees a short account in the patient’s words alongside the structured symptoms and details to clarify. Staff can manage simulated appointments and see aggregate feedback.
 
 **Use fictional details only.** This is an unvalidated demonstration. It cannot diagnose, prescribe, page a clinician or dispatch help. Seek immediate medical care in an emergency.
 
@@ -13,6 +13,8 @@ Install Docker with Compose v2 or later, OpenSSL and Python 3 for the smoke chec
 ```sh
 ./scripts/setup-env.sh
 docker compose up --build --wait
+# One-time local interview model download after reviewing the model license
+docker compose exec ollama ollama pull llama3.2:3b
 python3 scripts/smoke.py
 # One-time download for microphone transcription
 docker compose run --rm speech-download
@@ -23,13 +25,9 @@ python3 scripts/voice-smoke.py
 
 Open [the patient kiosk](http://localhost:8080). The setup script creates a private, Git-ignored `.env` with random passwords for the database and three demo accounts, plus independent signing and encryption keys. It preserves existing nonempty values. Only the web server is published, bound to loopback by default. Change `OPD_PORT` in `.env` if 8080 is busy and pass the new base URL to the smoke test.
 
-Common symptoms work immediately. To enable local assistance for unfamiliar phrases, download the [Llama 3.2 3B weights](https://ollama.com/library/llama3.2:3b) once after reviewing the model license.
+The default interview uses [Llama 3.2 3B](https://ollama.com/library/llama3.2:3b) through Ollama. Use the model selected by `OPD_OLLAMA_MODEL` if you customized it. The [model comparison](docs/model-comparison.md) and full local interview check used Qwen2.5 3B Instruct with llama.cpp. The [provider guide](docs/architecture.md#local-inference) explains how to use your own local server. Downloading a model is separate from the container health check.
 
-```sh
-docker compose exec ollama ollama pull llama3.2:3b
-```
-
-For a smaller download or a machine without enough memory for the model, start only the text application and database.
+For a smaller download or a machine without enough memory for the model, start only the text application and database. This limited mode accepts unfamiliar descriptions for review, but cannot reliably separate several facts in one message.
 
 ```sh
 OPD_PROVIDER=rules docker compose up --build --wait backend frontend postgres
@@ -39,12 +37,13 @@ Use `docker compose down` to stop the services. Model files and the database vol
 
 ## Try a screening
 
-1. Accept the demo consent and select **Start screening**.
-2. Enter “I have been having frequent headaches and dizziness.” Verify the four frequency options. Type “3 times per week”, then select 7 for the headache severity.
-3. Enter “three days” and add a note. Answer separately for dizziness. Enter Ravi as the name, age 35, or use **Skip** for optional details.
-4. At review, type “Actually my headache is a five”. Verify the new value and the unchanged dizziness details. Select **Confirm**, then **Finish and clear chat**.
-5. Enter “मुझे सिर दर्द हो रहा है।” in a fresh visit. Check that the assistant asks in Hindi when it started. Answer “It's been three days now.” The next prompt should ask for headache severity in English. Use the language menu to switch without answering a question.
-6. Start another synthetic visit. Try “My face is drooping” and verify that an urgent message replaces routine questions.
+1. Accept the demo consent and select **Start screening**. Describe a fictional problem in your own words, for example “My head feels heavy when I wake up and sometimes the whole room seems to move. It started two months ago.”
+2. Volunteer additional information in any order. Try “I went to a doctor near my house last month and he gave me some tablets.” If you remember the medicine, say what it was and how long you used it. Otherwise say “I don’t remember”.
+3. Explain what changed. For example, “The spinning stopped but the heaviness was still there.” If the symptoms returned, say when. The assistant should follow the story and leave unreported details open.
+4. Select **Review now** when ready. Check the original wording, particularly the medicine, timing and any links between them. Select **Edit**, then a numbered entry to correct or remove it. Confirm only when the summary is accurate. The checklist suggests bringing existing reports and prescriptions or medicine names when available. No new test or paperwork is required.
+5. Try “I have been having frequent headaches and dizziness.” Enter “3 times per week”, then 7 for the headache severity. At review, type “Actually my headache is a five”. The dizziness details should stay unchanged.
+6. In a fresh visit, enter “मुझे सिर दर्द हो रहा है।” and then “It's been three days now.” Verify that the onset question is in Hindi and the severity question is in English.
+7. In a separate visit try “My face is drooping”. Emergency guidance should immediately replace the interview without asking for documents.
 
 ## Try speaking
 
@@ -71,6 +70,12 @@ Start the stack and download the base speech model first. This command uses a sy
 OPD_DOCTOR_PASSWORD="$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)" python3 scripts/voice-smoke.py --full
 ```
 
+To run the [model-backed prior care check](scripts/interview-smoke.py) against a local instance with weights loaded, use the command below. It requires the local model to extract specific details. It fails if the server falls back to limited mode or omits the treatment, its partial effect or recurrence. The check uses synthetic data and withdraws consent afterward.
+
+```sh
+OPD_DOCTOR_PASSWORD="$(sed -n 's/^OPD_DOCTOR_PASSWORD=//p' .env)" python3 scripts/interview-smoke.py
+```
+
 The demo runs locally by default. [Email and WhatsApp](docs/notifications.md) can send a generic notice to a configured test destination after a separate opt-in. [Hosted extraction](docs/architecture.md#optional-hosted-inference) is also opt-in. The automated demo never requests either integration.
 
 ## Architecture
@@ -88,11 +93,12 @@ flowchart LR
     Booking --> Staff[Staff and admin dashboard]
     Booking --> Database[(PostgreSQL)]
     Staff --> Audit[Activity and access log]
-    Engine --> Rules[Canonical symptoms and feature rules]
-    Engine -->|Unrecognized phrase| Local[Local Ollama]
-    Local --> Validate[Pydantic validation]
-    Validate --> Confirm[Patient confirmation]
-    Confirm --> Engine
+    Engine -->|Clinical narrative| Local[Local structured reader]
+    Local --> Validate[Check quotations against patient input]
+    Validate --> Facts[Patient account and treatment history]
+    Engine -->|Explicit ratings and dates| Facts
+    Facts --> Next[Prioritize relevant unanswered questions]
+    Next --> Engine
     Engine --> Review[Review and correct]
     Review -->|Confirmed| Queue[Encrypted report snapshots]
     Queue --> Database
@@ -138,7 +144,7 @@ unset OPD_DOCTOR_PASSWORD OPD_STAFF_PASSWORD OPD_ADMIN_PASSWORD
 
 Set `OPD_TEST_URL` to test another local origin. Set `CHROME_BIN` to use an existing Chrome executable. Push and pull request checks use synthetic data without model downloads. Running the Verify workflow manually also builds the speech worker, downloads the pinned base model and runs the combined voice demo.
 
-See the [text evaluation](docs/evaluation.md), [speech evaluation](docs/speech-evaluation.md) and [acceptance checks](docs/acceptance.md) for measured results and limitations.
+See the [interview datasets](docs/data.md), [model comparison](docs/model-comparison.md), [original text baseline](docs/evaluation.md), [speech evaluation](docs/speech-evaluation.md) and [acceptance checks](docs/acceptance.md) for measured results and limitations.
 
 ## Delivery phases
 
@@ -150,3 +156,4 @@ See the [text evaluation](docs/evaluation.md), [speech evaluation](docs/speech-e
 | 4 | Hindi and English dialogue with language switching | Implemented |
 | 5 | Local speech input, output and recognition recovery | Implemented |
 | 6 | Reception, notifications, analytics and integrated evaluation | Implemented |
+| 7 | Adaptive patient history, reviewable care timeline and visit preparation | Demo implemented |
